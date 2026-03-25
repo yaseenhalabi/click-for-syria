@@ -19,6 +19,11 @@ function App() {
   const [globalEnabled, setGlobalEnabled] = useState(true);
   const [disabledSites, setDisabledSites] = useState<Record<string, SiteState>>({});
 
+  // Analytics counts
+  const [analyticsEmailsSent, setAnalyticsEmailsSent] = useState(0);
+  const [analyticsPostsGenerated, setAnalyticsPostsGenerated] = useState(0);
+  const [analyticsByCompany, setAnalyticsByCompany] = useState<Record<string, number>>({});
+
   // Banner state — current active tab site, if permanently disabled
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
@@ -40,6 +45,15 @@ function App() {
       }
       setDisabledSites(disabled);
     });
+
+    // Analytics counts
+    chrome.storage.local
+      .get(['analytics:emailsSent', 'analytics:postsGenerated', 'analytics:byCompany'])
+      .then((result) => {
+        setAnalyticsEmailsSent((result['analytics:emailsSent'] as number) ?? 0);
+        setAnalyticsPostsGenerated((result['analytics:postsGenerated'] as number) ?? 0);
+        setAnalyticsByCompany((result['analytics:byCompany'] as Record<string, number>) ?? {});
+      });
 
     // Active tab — for banner
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -170,6 +184,45 @@ function App() {
         />
         {userName && <div className="popup-input-saved">✓ Saved</div>}
       </div>
+
+      {/* Your Impact */}
+      {(analyticsEmailsSent > 0 || analyticsPostsGenerated > 0) && (
+        <div className="popup-section">
+          <div className="popup-section-label">Your Impact</div>
+          <div className="popup-stats">
+            {analyticsEmailsSent > 0 && (
+              <div className="popup-stat-row">
+                <span>Emails sent</span>
+                <span className="popup-stat-value">{analyticsEmailsSent}</span>
+              </div>
+            )}
+            {analyticsPostsGenerated > 0 && (
+              <div className="popup-stat-row">
+                <span>Posts generated</span>
+                <span className="popup-stat-value">{analyticsPostsGenerated}</span>
+              </div>
+            )}
+          </div>
+          {Object.keys(analyticsByCompany).length > 0 && (
+            <>
+              <div className="popup-section-label" style={{ marginTop: '12px' }}>By Company</div>
+              <div className="popup-stats">
+                {Object.entries(analyticsByCompany)
+                  .sort(([, a], [, b]) => b - a)
+                  .map(([domain, count]) => {
+                    const name = blockedSites.find((s) => s.domain === domain)?.name ?? domain;
+                    return (
+                      <div key={domain} className="popup-stat-row">
+                        <span>{name}</span>
+                        <span className="popup-stat-value">{count}</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Disabled sites — only if any */}
       {disabledDomains.length > 0 && (

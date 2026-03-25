@@ -386,6 +386,7 @@ const InjectedApp = ({ site, contacts, startMinimized: initialMinimized }: {
                     onSuccess={() => setCurrentView('thankyou')}
                     userName={userName}
                     serviceName={serviceName}
+                    site={site}
                 />
             </div>
         );
@@ -442,6 +443,7 @@ const InjectedApp = ({ site, contacts, startMinimized: initialMinimized }: {
                     instaBackgroundUrl={instaBackgroundImage}
                     logoUrl={logoImage}
                     backgroundUrl={waveBackgroundImage}
+                    site={site}
                 />
             </div>
         );

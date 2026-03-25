@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./SelectEmail.css";
 import type { Contact as SharedContact } from "./shared/sites";
+import { trackAction } from './shared/analytics';
 
 interface SelectEmailProps {
     onBack: () => void;
@@ -10,9 +11,10 @@ interface SelectEmailProps {
     onSuccess?: () => void;
     userName?: string;
     serviceName?: string;
+    site?: string;
 }
 
-const SelectEmail: React.FC<SelectEmailProps> = ({ onBack, contacts = [], logoUrl, backgroundUrl, onSuccess, userName: userNameProp, serviceName = "your company" }) => {
+const SelectEmail: React.FC<SelectEmailProps> = ({ onBack, contacts = [], logoUrl, backgroundUrl, onSuccess, userName: userNameProp, serviceName = "your company", site }) => {
     const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
     const [userName, setUserName] = useState(userNameProp || "[Your Name]");
 
@@ -76,6 +78,7 @@ ${userName}`;
         const gmailLink = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
         window.open(gmailLink, '_blank');
+        if (site) trackAction('email_draft_opened', site);
         onSuccess?.();
     };
 

@@ -1,6 +1,7 @@
 import React, { useRef, useCallback } from "react";
 import * as htmlToImage from "html-to-image";
 import "./GenerateInstaPost.css";
+import { trackAction } from './shared/analytics';
 
 interface GenerateInstaPostProps {
     onBack: () => void;
@@ -9,6 +10,7 @@ interface GenerateInstaPostProps {
     instaBackgroundUrl?: string;
     logoUrl?: string; // App logo for header
     backgroundUrl?: string; // For the wave background on button
+    site?: string;
 }
 
 const GenerateInstaPost: React.FC<GenerateInstaPostProps> = ({
@@ -18,6 +20,7 @@ const GenerateInstaPost: React.FC<GenerateInstaPostProps> = ({
     instaBackgroundUrl,
     logoUrl,
     backgroundUrl,
+    site,
 }) => {
     const domEl = useRef<HTMLDivElement>(null);
 
@@ -37,12 +40,13 @@ const GenerateInstaPost: React.FC<GenerateInstaPostProps> = ({
                     link.download = `UnblockSyria-${serviceName}.png`;
                     link.href = dataUrl;
                     link.click();
+                    if (site) trackAction('post_generated', site);
                 })
                 .catch((err: Error) => {
                     console.error("Failed to generate image", err);
                 });
         }
-    }, [serviceName]);
+    }, [serviceName, site]);
 
     const previewScale = 0.22;
 
