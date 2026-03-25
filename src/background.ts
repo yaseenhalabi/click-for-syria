@@ -2,6 +2,10 @@
 import { blockedSites } from './shared/sites';
 import { getSiteState } from './shared/storage';
 
+const ANALYTICS_API_URL =
+  (import.meta.env.VITE_ANALYTICS_API_URL as string | undefined) ??
+  'https://clickforsyria.com/api/track';
+
 interface ShowResult {
   show: boolean;
   startMinimized: boolean;
@@ -102,5 +106,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
 
     return true; // Keep channel open for async response
+  }
+});
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type === 'TRACK_ACTION') {
+    fetch(ANALYTICS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        installId: message.installId,
+        action: message.action,
+        site: message.site,
+      }),
+    }).catch(() => {
+      // Fire-and-forget — silently ignore network failures
+    });
   }
 });
