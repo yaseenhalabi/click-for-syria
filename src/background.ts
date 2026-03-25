@@ -38,10 +38,13 @@ async function shouldShowForDomain(domain: string): Promise<ShowResult> {
   return { show: true, startMinimized: false };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 // Generate anonymous install ID on first install (never overwrites existing)
 chrome.runtime.onInstalled.addListener(async () => {
   const stored = await chrome.storage.local.get('analytics:installId');
-  if (!stored['analytics:installId']) {
+  const existing = stored['analytics:installId'];
+  if (!existing || !UUID_PATTERN.test(existing as string)) {
     await chrome.storage.local.set({ 'analytics:installId': crypto.randomUUID() });
   }
 });
