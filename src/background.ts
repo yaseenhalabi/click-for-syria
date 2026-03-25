@@ -38,6 +38,14 @@ async function shouldShowForDomain(domain: string): Promise<ShowResult> {
   return { show: true, startMinimized: false };
 }
 
+// Generate anonymous install ID on first install (never overwrites existing)
+chrome.runtime.onInstalled.addListener(async () => {
+  const stored = await chrome.storage.local.get('analytics:installId');
+  if (!stored['analytics:installId']) {
+    await chrome.storage.local.set({ 'analytics:installId': crypto.randomUUID() });
+  }
+});
+
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === 'complete' && tab.url) {
     let url: URL;
