@@ -107,9 +107,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     return true; // Keep channel open for async response
   }
-});
 
-chrome.runtime.onMessage.addListener((message) => {
   if (message.type === 'TRACK_ACTION') {
     fetch(ANALYTICS_API_URL, {
       method: 'POST',

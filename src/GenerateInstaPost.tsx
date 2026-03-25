@@ -25,6 +25,7 @@ const GenerateInstaPost: React.FC<GenerateInstaPostProps> = ({
     const domEl = useRef<HTMLDivElement>(null);
 
     const downloadImage = useCallback(() => {
+        if (site) trackAction('post_generated', site);
         if (domEl.current) {
             htmlToImage
                 .toPng(domEl.current, {
@@ -40,7 +41,6 @@ const GenerateInstaPost: React.FC<GenerateInstaPostProps> = ({
                     link.download = `UnblockSyria-${serviceName}.png`;
                     link.href = dataUrl;
                     link.click();
-                    if (site) trackAction('post_generated', site);
                 })
                 .catch((err: Error) => {
                     console.error("Failed to generate image", err);
