@@ -180,7 +180,7 @@ chrome.runtime.onMessage.addListener((message) => {
 
 - [ ] **Step 3: Create `.env.example`**
 
-Create `.env.example` at the project root. Note: `.env.local` is already in `.gitignore` (via `*.local`) so secrets added there won't be committed.
+Create `.env.example` at the project root. Note: `.env.local` (not this file) is already in `.gitignore` via `*.local` — secrets you add to `.env.local` won't be committed. `.env.example` is safe to commit as a template.
 
 ```
 # URL of the analytics API endpoint
