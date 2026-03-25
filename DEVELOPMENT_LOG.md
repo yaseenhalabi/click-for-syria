@@ -273,6 +273,30 @@ Things knowingly not done in v1.0.0 and why:
 
 ---
 
+## Analytics Feature — March 2026
+
+**What was built:** Two-sided analytics — users see their own impact locally in the extension popup, and the team can see aggregate stats across all users via a backend database once the website ships.
+
+The feature tracks two actions: `email_draft_opened` (when the Gmail compose window is opened) and `post_generated` (when the user clicks the Instagram story download button). LinkedIn is intentionally excluded since there's no clean moment to track — the message is just copied to clipboard with no confirmation.
+
+**Why these semantics:** The decision to call the event `email_draft_opened` rather than `email_sent` was deliberate. We can't know whether the user actually hit Send in Gmail — we only know they opened the draft. Same logic for posts: we track when the user clicks Download, not when the file saves, because that's the first observable proxy for user intent. This is consistent across both events.
+
+**The privacy model:** Each extension install gets a random UUID (`crypto.randomUUID()`) generated via `chrome.runtime.onInstalled` and stored in `chrome.storage.local`. This ID has no connection to any real identity — it's literally just a number. It lets the team distinguish "1,000 emails from 1,000 users" vs "1,000 emails from 5 power users," which matters a lot for understanding actual campaign reach. No names, no emails, no browsing data. The ID gets validated on every use and regenerated if it's missing or corrupted.
+
+**The architecture:** Content scripts in MV3 can only fetch URLs in `host_permissions`. Rather than adding the analytics API domain to the manifest (which would require updating `host_permissions` for every content script match), the HTTP request is routed through `background.ts` via `chrome.runtime.sendMessage`. The content script calls `trackAction()` from `analytics.ts`, which updates local counts instantly and then sends a `TRACK_ACTION` message to the background worker. The background worker fires the POST and forgets it — no retry, no UI blocking, no awaiting. A failed ping is silently dropped. This means the server-side count is a lower bound, not an exact count, which is acceptable for campaign metrics.
+
+**Local display:** The popup (`App.tsx`) reads `analytics:emailsSent`, `analytics:postsGenerated`, and `analytics:byCompany` from `chrome.storage.local` on mount. It shows a "Your Impact" section that only appears after a user has taken at least one action. The company breakdown is sorted by count descending. This gives users a sense of their own contribution, which is motivating for an advocacy tool.
+
+**Remote backend (Phase 2 — deferred):** The extension is ready to send pings to `https://clickforsyria.com/api/track` but the backend doesn't exist yet. The plan is a Vercel serverless function that validates the payload and writes to Supabase. The dashboard will live on the click-for-syria website when it's built. The API URL is configurable via `VITE_ANALYTICS_API_URL` at build time so it can be pointed at a staging endpoint without code changes.
+
+**Trade-offs accepted:**
+- No retry logic — fire-and-forget means failed pings are lost. For campaign metrics this is fine; exact counts aren't critical.
+- `byCompany` uses `chrome.storage.local` key `analytics:byCompany` as a single JSON object. Non-atomic read-modify-write means a race condition is theoretically possible if two actions fire simultaneously, but this is negligible in practice.
+- Two entries in `sites.ts` for the same parent company (e.g. `openai.com` and `chatgpt.com`) are tracked as separate domains, not rolled up. This is intentional — we track by domain, not by corporate owner.
+- The popup shows stats from the previous mount if a user takes an action and immediately opens the popup. Reads happen on mount only, no live listener. This is acceptable.
+
+---
+
 ## 8. Version History
 
 ### v1.0.0 — January 25, 2026
