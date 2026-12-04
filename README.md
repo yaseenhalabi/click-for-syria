@@ -1,6 +1,6 @@
 # Click for Syria
 
-Version 1.1.0 is an invited desktop Chrome pilot for one Figma access campaign. It presents dated evidence, a published contact, and a complete email preview. The participant chooses whether to open Gmail, copy the message, or take no action. It does not bypass regional restrictions or send messages automatically.
+Version 1.1.1 is an invited desktop Chrome pilot for one Figma access campaign. It presents dated evidence, a published contact, and a complete email preview. The participant chooses whether to open Gmail, copy the message, or take no action. It does not bypass regional restrictions or send messages automatically.
 
 ## Install the pilot
 

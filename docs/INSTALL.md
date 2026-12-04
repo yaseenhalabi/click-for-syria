@@ -1,10 +1,10 @@
-# Install Click for Syria 1.1.0
+# Install Click for Syria 1.1.1
 
 This invited pilot works in desktop Chrome. It helps you review a Figma access campaign and prepare an email. It does not unblock Figma or send messages automatically.
 
 1. Extract the ZIP into a permanent folder, such as Documents/Click for Syria. Keep that folder in place while the extension is installed.
 2. Open `chrome://extensions` in Chrome's address bar and enable Developer mode.
-3. Choose **Load unpacked**, then select the `dist` folder inside the extracted download. Check that the version is 1.1.0.
+3. Choose **Load unpacked**, then select the `dist` folder inside the extracted download. Check that the version is 1.1.1.
 4. Open https://www.figma.com/ or reload an already-open Figma tab. The campaign notice should appear in the lower-right corner.
 5. Choose **Review campaign**, inspect its sources and recipient, then **Review email**. Your name is optional. Choose **Save name** if you want to remember it on this device. Open a Gmail draft or copy the message into your email app. Review and edit there; send only if you choose.
 

@@ -1,6 +1,6 @@
 # Release the invited pilot
 
-Version 1.1.0 narrows the original extension to one Figma campaign and one reviewed email journey. The installed extension is not updated automatically. Publish only the verified ZIP and tell participants which version to load.
+Version 1.1.1 narrows the original extension to one Figma campaign and one reviewed email journey. The installed extension is not updated automatically. Publish only the verified ZIP and tell participants which version to load.
 
 ## Source and build
 
@@ -19,12 +19,12 @@ The build defaults to https://www.clickforsyria.com for installation, privacy, a
 Commit the source, rebuild, and package:
 
 ```sh
-python3 scripts/package-release.py --output /absolute/path/click-for-syria-1.1.0.zip --site-url https://YOUR-VERIFIED-PILOT-HOST
+python3 scripts/package-release.py --output /absolute/path/click-for-syria-1.1.1.zip --site-url https://YOUR-VERIFIED-PILOT-HOST
 ```
 
 The package contains `dist/`, installation instructions, and `release.json` identifying the source commit. The companion SHA-256 file identifies the exact bytes. Packaging uses stable ZIP timestamps. The site URL argument records the build's destination; it must match `VITE_PILOT_SITE_URL` or the default used for the build.
 
-Extract this ZIP into a fresh folder and run the browser acceptance suite against that `dist` directory. Publish exactly those tested bytes. Copy the ZIP to the website's `downloads/click-for-syria-1.1.0.zip`; maintain the historical beta download URL only as an alias to the verified new ZIP.
+Extract this ZIP into a fresh folder and run the browser acceptance suite against that `dist` directory. Publish exactly those tested bytes. Copy the ZIP to the website's `downloads/click-for-syria-1.1.1.zip`; maintain the historical beta download URL only as an alias to the verified new ZIP.
 
 ## Verification
 

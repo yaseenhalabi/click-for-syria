@@ -351,3 +351,10 @@ For the invited pilot, remote analytics is disabled. The previous backend was no
 The website uses the same campaign data, actual extension screenshots, manual installation guidance, and an email-based feedback composer. It does not display synthetic impact counts. Feedback is prepared locally and only leaves the page when a participant chooses their email handoff. There is no receipt claim for emails we cannot observe.
 
 Development used an isolated branch from the unpublished local baseline, preserving the original checkout. The release is version 1.1.0, with a source-identified deterministic ZIP and a retained previous package. Build and packaged-browser verification are recorded separately from public deployment and human pilot findings; none of those stages is interchangeable.
+
+
+## Version 1.1.1 popup sizing fix
+
+The toolbar menu could collapse into a narrow column because its HTML width was capped by 100vw. Chrome initially creates a very small popup viewport, then sizes that viewport from the page's contents. Tying the content width back to that starting viewport prevented the popup from growing. The ordinary-tab settings test in the first release did not exercise that native sizing behavior.
+
+The popup now gives both html and body an explicit 400px width and minimum width, with no viewport-relative cap. The campaign overlay is unchanged. A regression check opens the actual toolbar popup through chrome.action.openPopup, waits for its dimensions to settle, and checks the viewport width, horizontal overflow, and a single-line title. This replaces the inadequate tab-only check for sizing.
