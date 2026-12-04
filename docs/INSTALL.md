@@ -1,30 +1,30 @@
-# Install Click for Syria 1.1.1
+# Install Click for Syria 1.2.0
 
-This invited pilot works in desktop Chrome. It helps you review a Figma access campaign and prepare an email. It does not unblock Figma or send messages automatically.
+This invited pilot works in desktop Chrome. It surfaces service-specific access reports and useful actions while you browse. It does not unblock services, test your location, or send messages automatically.
 
-1. Extract the ZIP into a permanent folder, such as Documents/Click for Syria. Keep that folder in place while the extension is installed.
-2. Open `chrome://extensions` in Chrome's address bar and enable Developer mode.
-3. Choose **Load unpacked**, then select the `dist` folder inside the extracted download. Check that the version is 1.1.1.
-4. Open https://www.figma.com/ or reload an already-open Figma tab. The campaign notice should appear in the lower-right corner.
-5. Choose **Review campaign**, inspect its sources and recipient, then **Review email**. Your name is optional. Choose **Save name** if you want to remember it on this device. Open a Gmail draft or copy the message into your email app. Review and edit there; send only if you choose.
-
-Pin Click for Syria from Chrome's puzzle-piece menu to keep its settings accessible. Its permissions cover Figma and its subdomains plus local preference storage. This release sends no usage analytics. Existing local beta data is retained for rollback but is not uploaded.
+1. Download the versioned ZIP and extract it into a permanent folder, such as Documents/Click for Syria. Keep that folder in place.
+2. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the extracted `dist` folder. Check version 1.2.0.
+3. Pin Click for Syria from Chrome's puzzle-piece menu. The extension uses local storage and access to 30 domain patterns covering 25 services. It does not request all-site access or read unrelated pages.
+4. For natural-use testing, browse normally first. Notices are small, at most three in a rolling 24 hours, at least 30 minutes apart, and once per service per 24 hours. Some uncertain records are toolbar-only. No notice does not necessarily indicate a failure.
+5. For a guided example, click the extension, choose a service, and select **View campaign**. Review the access state, evidence, limitations, and action. An appropriate verified contact is required for email. Other services offer a current report and report-link sharing.
+6. For email, choose **Review email**. Your name is optional; **Save name** keeps it locally. Review recipient, subject, and body, then open Gmail or copy the message. Review and edit in your email app; send only if you choose.
 
 ## Controls and recovery
 
-- Minimize leaves a small launcher. **Hide on Figma** hides it until you select **Restore campaign notice** in the extension settings.
-- **Campaign notices enabled** turns notices off or on immediately on open pages.
-- If Gmail does not open or asks you to sign in, the complete draft stays in the extension. **Copy message** includes the recipient and subject. Copy them into the corresponding fields in your email app and paste the message body below them.
-- If the clipboard is blocked, select the preview text and copy with the keyboard or context menu.
-- If settings cannot be saved, the extension shows an error. Reload and try again.
-- After an extension update, reload open Figma tabs. Chrome cannot update an already-running content script in place.
+- Closing or minimizing leaves a small launcher on the current page and suppresses another automatic notice for that service for 24 hours. **Hide on [service]** keeps it hidden until restored in the menu.
+- **Campaign notices enabled** controls open pages immediately. Restoring a service does not enable globally disabled notices. The toolbar's explicit View action can open a campaign without waiting for its automatic cooldown.
+- If Gmail asks for sign-in or fails to open, the complete draft stays in the extension. **Copy message** includes recipient and subject; put those into the corresponding email fields and the body below them.
+- If clipboard access fails, select the preview or report link and copy with the keyboard or context menu.
+- If a setting fails to save, follow the visible error. A startup notice error has Retry and Dismiss controls. After an extension update, refresh already-open service tabs to replace their old content scripts.
 
-## Feedback
+## Optional counts and feedback
 
-Use **Give feedback** in the extension. The form prepares an email to faris@siddiqui.md; it does not submit anything automatically. You can also email that address directly with the version, how far you got, whether anyone coached you, and what was unclear. Choosing not to send an advocacy email is useful feedback too.
+**Keep usage counts on this device** is off by default. Enabling it counts supported-service visits, notices, and actions by service and release without full URLs, names, or message contents. **Review and export counts** lets you inspect and download JSON. Nothing uploads automatically. **Clear counts** starts a new observation window; turning collection off clears its counts. Only the latest 30 days are included, with older counts removed when the extension next runs.
+
+Use **Give feedback** to prepare feedback for faris@siddiqui.md. The form does not submit automatically. Include your version, natural or guided use, whether you saw a notice, any coaching, and what helped or interrupted you. A voluntary export can accompany your email. Choosing not to act is useful feedback.
 
 ## Update or remove
 
-For an update, replace the files in the same permanent folder with the new version's files, then select the reload button for Click for Syria at `chrome://extensions`. Reload Figma tabs. Keep only one copy enabled.
+Keep the existing installation folder path. Back it up, replace its package files with the new release, then click **Reload** on Click for Syria at `chrome://extensions`. Restarting Chrome alone is not a substitute for Reload. Check version 1.2.0, then refresh open service tabs. This release expands the supported site list, so review any Chrome site-access notice. Keep only one copy enabled; do not remove and reinstall if you want to preserve settings.
 
-To remove, choose **Remove** at `chrome://extensions`. You may then delete the extracted folder. Removing the extension clears its local settings.
+To remove, choose **Remove** at `chrome://extensions`. You can then delete the extracted folder. Removing the extension clears local settings. To roll back, restore the retained 1.1.1 files in the same folder, click Reload, and refresh service tabs; old preferences are retained for that version.

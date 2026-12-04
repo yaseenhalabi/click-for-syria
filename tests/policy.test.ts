@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent } from '../src/shared/policy.ts';
+import { findCampaignForHostname } from '../src/shared/matching.ts';
+
+const now = Date.parse('2026-12-04T18:00:00Z');
+const hour = 60 * 60 * 1000;
+
+test('same service reserves once and survives a worker state round trip', () => {
+  const state = createState(now);
+  assert.equal(decideNotice(state, 'figma', now).show, true);
+  const restored = JSON.parse(JSON.stringify(state));
+  assert.equal(decideNotice(restored, 'figma', now + hour).reason, 'cooldown');
+  assert.equal(decideNotice(restored, 'figma', now + 24 * hour).show, true);
+});
+
+test('global gap and rolling daily cap apply across services', () => {
+  const state = createState(now);
+  assert.equal(decideNotice(state, 'a', now).show, true);
+  assert.equal(decideNotice(state, 'b', now + 100).reason, 'global_limit');
+  assert.equal(decideNotice(state, 'b', now + noticePolicy.globalGapMs).show, true);
+  assert.equal(decideNotice(state, 'c', now + hour).show, true);
+  assert.equal(decideNotice(state, 'd', now + 3 * hour).reason, 'global_limit');
+  assert.equal(decideNotice(state, 'd', now + 24 * hour).show, true);
+});
+
+test('disabled and hidden campaigns never reserve attention', () => {
+  const state = createState(now);
+  state.settings.enabled = false;
+  assert.equal(decideNotice(state, 'a', now).reason, 'disabled');
+  state.settings.enabled = true;
+  state.services.a = { hidden: true, minimized: false };
+  assert.equal(decideNotice(state, 'a', now).reason, 'hidden');
+  assert.equal(state.frequency.reservations.length, 0);
+});
+
+test('dismissal lasts twenty-four hours and explicit open is one-shot', () => {
+  const state = createState(now);
+  dismissCampaign(state, 'a', now);
+  assert.equal(decideNotice(state, 'a', now + hour).reason, 'cooldown');
+  state.pendingOpen.a = now + 2 * hour;
+  assert.deepEqual(decideNotice(state, 'a', now + hour), { show: true, explicit: true });
+  assert.equal(decideNotice(state, 'a', now + hour).reason, 'cooldown');
+});
+
+test('measurement is off by default and opt-out data can be emptied', () => {
+  const state = createState(now);
+  recordEvent(state, 'a', 'eligible_visit', '1.2.0', now);
+  assert.deepEqual(measurementExport(state, now).counts, {});
+  state.settings.measurementEnabled = true;
+  state.measurement = emptyMeasurement(now, true);
+  recordEvent(state, 'a', 'eligible_visit', '1.2.0', now);
+  assert.equal(measurementExport(state, now).counts['1.2.0'].a.eligible_visit, 1);
+  state.settings.measurementEnabled = false;
+  state.measurement = emptyMeasurement(now, false);
+  assert.deepEqual(measurementExport(state, now).counts, {});
+});
+
+test('repeats are additional observations, separated by service and release', () => {
+  const state = createState(now);
+  state.settings.measurementEnabled = true;
+  state.measurement = emptyMeasurement(now, true);
+  for (const event of ['eligible_visit', 'notice_impression', 'campaign_opened'] as const) {
+    recordEvent(state, 'a', event, '1.2.0', now);
+    recordEvent(state, 'a', event, '1.2.1', now);
+    recordEvent(state, 'b', event, '1.2.1', now);
+  }
+  const counts = measurementExport(state, now).counts;
+  assert.equal(counts['1.2.1'].a.repeat_visits, 1);
+  assert.equal(counts['1.2.1'].a.repeat_impressions, 1);
+  assert.equal(counts['1.2.1'].a.repeat_engagements, 1);
+  assert.equal(counts['1.2.1'].b.repeat_visits, undefined);
+});
+
+test('export retains thirty coarse calendar days and excludes identity and operational tokens', () => {
+  const state = createState(now - 40 * 24 * hour);
+  state.settings.name = 'Private Test Name';
+  state.settings.measurementEnabled = true;
+  state.measurement = emptyMeasurement(now - 40 * 24 * hour, true);
+  state.documents['opaque-document-token'] = { at: now, campaignId: 'a', visit: true };
+  for (let daysAgo = 40; daysAgo >= 0; daysAgo--) recordEvent(state, 'a', 'eligible_visit', '1.2.0', now - daysAgo * 24 * hour);
+  const result = measurementExport(state, now);
+  assert.equal(result.measuredDays.length, 30);
+  assert.ok(result.measuredDays.every(day => /^\d{4}-\d{2}-\d{2}$/.test(day)));
+  const encoded = JSON.stringify(result);
+  assert.ok(!encoded.includes('Private Test Name'));
+  assert.ok(!encoded.includes('opaque-document-token'));
+  assert.ok(!encoded.includes(String(now)));
+});
+
+test('hostname matching honors boundaries rather than substring lookalikes', () => {
+  assert.equal(findCampaignForHostname('www.figma.com')?.service, 'Figma');
+  assert.equal(findCampaignForHostname('FIGMA.COM.')?.service, 'Figma');
+  assert.equal(findCampaignForHostname('figma.com.attacker.example'), undefined);
+  assert.equal(findCampaignForHostname('notfigma.com'), undefined);
+});

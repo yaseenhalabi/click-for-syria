@@ -1,13 +1,13 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import packageJson from './package.json';
-import { campaign } from './src/shared/campaign';
+import { campaigns } from './src/shared/campaigns';
 
-const sitePatterns = campaign.domains.map(domain => `https://*.${domain}/*`);
+const sitePatterns = [...new Set(campaigns.flatMap(campaign => campaign.domains.map(domain => `https://*.${domain}/*`)))];
 
 export default defineManifest({
   manifest_version: 3,
   name: 'Click for Syria',
-  description: 'Understand one access campaign for Syria, review the evidence, and prepare an email you choose to send.',
+  description: 'Review current service-specific access reports for Syria and choose an informed action.',
   version: packageJson.version,
   version_name: `${packageJson.version} pilot`,
   icons: { '128': 'icon.png' },

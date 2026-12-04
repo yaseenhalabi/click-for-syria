@@ -15,13 +15,18 @@ root = Path(__file__).resolve().parents[1]
 if subprocess.check_output(['git', 'status', '--porcelain'], cwd=root, text=True).strip():
     raise SystemExit('Commit the source changes before packaging a release.')
 manifest = json.loads((root / 'dist/manifest.json').read_text())
+if manifest['version'] != json.loads((root / 'package.json').read_text())['version']:
+    raise SystemExit('Build version does not match source version.')
+if not any(args.site_url in path.read_text() for path in (root / 'dist/assets').glob('*.js')):
+    raise SystemExit('Requested website URL is not present in built assets; rebuild with VITE_PILOT_SITE_URL.')
 commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 metadata = {
     'version': manifest['version'],
     'source_commit': commit,
-    'campaign': 'figma-syria-access-2026-12',
+    'catalog_source': 'src/shared/campaigns.ts',
+    'host_patterns': manifest['host_permissions'],
     'website_url': args.site_url,
-    'analytics': 'disabled; observation and voluntary feedback only',
+    'measurement': 'opt-in local counts; voluntary export; no remote telemetry',
 }
 files = {str(path.relative_to(root)): path.read_bytes()
          for path in sorted((root / 'dist').rglob('*'))

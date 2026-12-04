@@ -1,18 +1,160 @@
-import { campaign } from './shared/campaign';
-import { preferenceKeys } from './shared/preferences';
+import { campaigns } from './shared/campaigns';
+import { findCampaignForHostname } from './shared/matching';
+import { eventNames } from './shared/engine-types';
+import type { EventName } from './shared/engine-types';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, pruneState, recordEvent, serviceSettings, snapshot } from './shared/policy';
+import type { EngineState } from './shared/policy';
 
-// Carry existing choices into local-only pilot storage when updating from the beta.
-chrome.runtime.onInstalled.addListener(async () => {
-  const [previous, local] = await Promise.all([
-    chrome.storage.sync.get(['userName', 'globalEnabled']),
-    chrome.storage.local.get(null),
-  ]);
-  const update: Record<string, unknown> = {};
-  if (local[preferenceKeys.enabled] === undefined) update[preferenceKeys.enabled] = previous.globalEnabled !== false;
-  if (local[preferenceKeys.name] === undefined) update[preferenceKeys.name] = typeof previous.userName === 'string' ? previous.userName : '';
-  const storedSite = local[`site:${campaign.domains[0]}`];
-  const oldSite = storedSite && typeof storedSite === 'object' ? storedSite as Record<string, unknown> : {};
-  if (local[preferenceKeys.hidden] === undefined && oldSite?.permanentlyDisabled) update[preferenceKeys.hidden] = true;
-  if (local[preferenceKeys.minimized] === undefined && oldSite?.dismissed) update[preferenceKeys.minimized] = true;
-  await chrome.storage.local.set(update);
+const release = chrome.runtime.getManifest().version;
+let queue: Promise<unknown> = Promise.resolve();
+
+function serialize<T>(work: () => Promise<T>): Promise<T> {
+  const result = queue.then(work, work);
+  queue = result.catch(() => undefined);
+  return result;
+}
+
+async function readState(now: number): Promise<EngineState> {
+  const local = await chrome.storage.local.get(null);
+  const saved = local[engineStorageKey] as EngineState | undefined;
+  if (saved?.schemaVersion === 2) return saved;
+  const previous = await chrome.storage.sync.get(['userName', 'globalEnabled']);
+  const state = createState(now);
+  const name = local['pilot:name'] ?? previous.userName;
+  state.settings.name = typeof name === 'string' ? name.slice(0, 80) : '';
+  state.settings.enabled = (local['pilot:enabled'] ?? previous.globalEnabled) !== false;
+  for (const campaign of campaigns) {
+    const old = local[`site:${campaign.domains[0]}`] as { permanentlyDisabled?: boolean; dismissed?: boolean } | undefined;
+    state.services[campaign.id] = {
+      hidden: local[`pilot:${campaign.id}:hidden`] === true || old?.permanentlyDisabled === true,
+      minimized: local[`pilot:${campaign.id}:minimized`] === true || old?.dismissed === true,
+    };
+  }
+  // Legacy data stays untouched for rollback; new measurement starts only after opt-in.
+  return state;
+}
+
+async function notifyCampaign(id: string, expanded: boolean): Promise<boolean> {
+  const campaign = campaigns.find(item => item.id === id)!;
+  const tabs = await chrome.tabs.query({ url: campaign.domains.map(domain => `https://*.${domain}/*`) });
+  const active = tabs.find(tab => tab.active) || tabs[0];
+  if (active?.id === undefined) return false;
+  try {
+    await chrome.tabs.sendMessage(active.id, { type: 'PILOT_SHOW_CAMPAIGN', campaignId: id, expanded });
+    if (expanded) await chrome.tabs.update(active.id, { active: true });
+    return true;
+  } catch { return false; }
+}
+
+const clientEvents = new Set<EventName>(['notice_impression', 'campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'feedback_opened']);
+
+async function handle(message: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
+  const now = Date.now();
+  const state = await readState(now);
+  const before = JSON.stringify(state);
+  pruneState(state, now);
+  const operation = message.operation;
+  const id = typeof message.campaignId === 'string' ? message.campaignId : '';
+  const campaign = campaigns.find(item => item.id === id);
+  const fromPage = !!sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''));
+  if (fromPage) {
+    const hostname = sender.url ? new URL(sender.url).hostname : '';
+    const matched = findCampaignForHostname(hostname);
+    if (!matched || (id && matched.id !== id)) throw new Error('This campaign does not match the current service.');
+  }
+  if (['service', 'restore', 'open', 'visit', 'notice', 'dismiss', 'event'].includes(String(operation)) && !campaign) throw new Error('Campaign not found.');
+  const documentKey = `${sender.tab?.id || 'popup'}:${sender.documentId || ''}:${id}`;
+  let result: unknown;
+  let openAfterSave: 'open' | 'restore' | undefined;
+  const update = message.update && typeof message.update === 'object' ? message.update as Record<string, unknown> : {};
+
+  if (operation === 'settings') {
+    if (typeof update.enabled === 'boolean') state.settings.enabled = update.enabled;
+    if (typeof update.name === 'string') state.settings.name = update.name.slice(0, 80);
+    if (typeof update.measurementEnabled === 'boolean' && update.measurementEnabled !== state.settings.measurementEnabled) {
+      state.settings.measurementEnabled = update.measurementEnabled;
+      state.measurement = emptyMeasurement(now, update.measurementEnabled);
+      state.documents = {};
+    }
+  } else if (operation === 'service') {
+    const service = { ...serviceSettings(state, id) };
+    if (typeof update.hidden === 'boolean') {
+      service.hidden = update.hidden;
+      if (update.hidden) recordEvent(state, id, 'dismissed', release, now);
+    }
+    if (typeof update.minimized === 'boolean') service.minimized = update.minimized;
+    state.services[id] = service;
+  } else if (operation === 'restore' || operation === 'open') {
+    if (operation === 'open' && !state.settings.enabled) throw new Error('Enable campaign notices before opening a campaign.');
+    state.services[id] = { hidden: false, minimized: false };
+    delete state.frequency.dismissedUntil[id];
+    delete state.frequency.lastByCampaign[id];
+    if (operation === 'open') state.pendingOpen[id] = now + 5 * 60 * 1000;
+    for (const document of Object.values(state.documents)) if (document.campaignId === id) delete document.decision;
+    openAfterSave = operation;
+  } else if (operation === 'visit') {
+    const document = state.documents[documentKey] ||= { at: now, campaignId: id };
+    if (!document.visit) {
+      document.visit = true;
+      recordEvent(state, id, 'eligible_visit', release, now);
+    }
+  } else if (operation === 'notice') {
+    const document = state.documents[documentKey] ||= { at: now, campaignId: id };
+    if (campaign!.proactive === false && !state.pendingOpen[id]) {
+      const decision = { show: false, explicit: false, reason: 'inactive' as const };
+      if (document.decision?.reason !== 'inactive') recordEvent(state, id, 'suppressed_inactive', release, now);
+      document.decision = decision;
+      result = decision;
+    }
+    else if (document.decision?.show && state.settings.enabled && !serviceSettings(state, id).hidden) result = document.decision;
+    else {
+      const decision = decideNotice(state, id, now);
+      if (decision.reason && decision.reason !== document.decision?.reason) recordEvent(state, id, `suppressed_${decision.reason}` as EventName, release, now);
+      document.decision = decision;
+      result = decision;
+    }
+  } else if (operation === 'dismiss') {
+    dismissCampaign(state, id, now);
+    recordEvent(state, id, 'dismissed', release, now);
+  } else if (operation === 'event') {
+    const event = message.event as EventName;
+    if (!eventNames.includes(event) || !clientEvents.has(event)) throw new Error('Unknown event.');
+    const document = state.documents[documentKey] ||= { at: now, campaignId: id };
+    if (event !== 'notice_impression' || !document.impression) {
+      recordEvent(state, id, event, release, now);
+      if (event === 'notice_impression') document.impression = true;
+    }
+  } else if (operation === 'reset') {
+    const enabledSince = state.measurement.enabledSince;
+    state.measurement = emptyMeasurement(now, state.settings.measurementEnabled);
+    state.measurement.enabledSince = enabledSince;
+    state.documents = {};
+  } else if (operation !== 'snapshot') throw new Error('Unknown operation.');
+
+  if (JSON.stringify(state) !== before) await chrome.storage.local.set({ [engineStorageKey]: state });
+  if (openAfterSave && state.settings.enabled) {
+    const notified = await notifyCampaign(id, openAfterSave === 'open');
+    if (notified) {
+      delete state.pendingOpen[id];
+      await chrome.storage.local.set({ [engineStorageKey]: state });
+    } else if (openAfterSave === 'open') await chrome.tabs.create({ url: campaign!.serviceUrl });
+  }
+  return result === undefined ? snapshot(state, now) : result;
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== 'PILOT_ENGINE') return;
+  serialize(() => handle(message, sender)).then(result => sendResponse({ ok: true, result })).catch(error => sendResponse({ ok: false, error: error instanceof Error ? error.message : 'Settings could not be saved.' }));
+  return true;
+});
+chrome.runtime.onInstalled.addListener(() => { void serialize(async () => { const now = Date.now(); await chrome.storage.local.set({ [engineStorageKey]: await readState(now) }); }); });
+chrome.tabs.onRemoved.addListener(tabId => {
+  void serialize(async () => {
+    const now = Date.now();
+    const state = await readState(now);
+    const keys = Object.keys(state.documents || {}).filter(key => key.startsWith(`${tabId}:`));
+    if (!keys.length) return;
+    for (const key of keys) delete state.documents[key];
+    await chrome.storage.local.set({ [engineStorageKey]: state });
+  });
 });

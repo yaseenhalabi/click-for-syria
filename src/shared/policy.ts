@@ -1,0 +1,97 @@
+import type { CountsByRelease, EventCounts, EventName, MeasurementExport, NoticeDecision, PilotSettings, PilotSnapshot, ServiceSettings } from './engine-types.ts';
+
+const dayMs = 24 * 60 * 60 * 1000;
+export const noticePolicy = { serviceCooldownMs: dayMs, globalGapMs: 30 * 60 * 1000, globalDailyLimit: 3 };
+export const engineStorageKey = 'pilot:v2:state';
+export interface EngineState {
+  schemaVersion: 2;
+  settings: PilotSettings;
+  services: Record<string, ServiceSettings>;
+  frequency: { reservations: number[]; lastByCampaign: Record<string, number>; dismissedUntil: Record<string, number> };
+  measurement: { enabledSince: string | null; startedAt: string; updatedAt: string; days: Record<string, CountsByRelease> };
+  pendingOpen: Record<string, number>;
+  documents: Record<string, { at: number; campaignId: string; visit?: boolean; impression?: boolean; decision?: NoticeDecision }>;
+}
+
+export function calendarDay(now: number): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+export function emptyMeasurement(now: number, enabled: boolean): EngineState['measurement'] {
+  const day = calendarDay(now);
+  return { enabledSince: enabled ? day : null, startedAt: day, updatedAt: day, days: enabled ? { [day]: {} } : {} };
+}
+export function createState(now: number): EngineState {
+  return { schemaVersion: 2, settings: { enabled: true, name: '', measurementEnabled: false }, services: {}, frequency: { reservations: [], lastByCampaign: {}, dismissedUntil: {} }, measurement: emptyMeasurement(now, false), pendingOpen: {}, documents: {} };
+}
+export function serviceSettings(state: EngineState, id: string): ServiceSettings {
+  return state.services[id] || { hidden: false, minimized: false };
+}
+export function pruneState(state: EngineState, now: number): void {
+  state.documents ||= {};
+  for (const [key, document] of Object.entries(state.documents)) if (document.at < now - dayMs) delete state.documents[key];
+  state.frequency.reservations = state.frequency.reservations.filter(time => time > now - dayMs && time <= now);
+  for (const [id, last] of Object.entries(state.frequency.lastByCampaign)) if (now - last >= noticePolicy.serviceCooldownMs) delete state.frequency.lastByCampaign[id];
+  for (const [id, expires] of Object.entries(state.frequency.dismissedUntil)) if (expires <= now) delete state.frequency.dismissedUntil[id];
+  const oldestDay = calendarDay(now - 29 * dayMs);
+  for (const day of Object.keys(state.measurement.days)) if (day < oldestDay) delete state.measurement.days[day];
+  for (const [id, expires] of Object.entries(state.pendingOpen)) if (expires < now) delete state.pendingOpen[id];
+}
+function aggregate(days: EngineState['measurement']['days']): CountsByRelease {
+  const result: CountsByRelease = {};
+  for (const releases of Object.values(days)) {
+    for (const [release, campaigns] of Object.entries(releases)) {
+      const byCampaign = result[release] ||= {};
+      for (const [id, counts] of Object.entries(campaigns)) {
+        const accumulated = byCampaign[id] ||= {};
+        for (const [event, count] of Object.entries(counts)) accumulated[event as EventName] = (accumulated[event as EventName] || 0) + (count || 0);
+      }
+    }
+  }
+  return result;
+}
+export function measurementExport(state: EngineState, now: number): MeasurementExport {
+  pruneState(state, now);
+  return { schemaVersion: 1, timeZone: 'America/Chicago', ...state.measurement, measuredDays: Object.keys(state.measurement.days).sort(), counts: aggregate(state.measurement.days) };
+}
+export function snapshot(state: EngineState, now: number): PilotSnapshot {
+  return { settings: { ...state.settings }, services: structuredClone(state.services), measurement: measurementExport(state, now) };
+}
+export function recordEvent(state: EngineState, campaignId: string, event: EventName, release: string, now: number): void {
+  if (!state.settings.measurementEnabled) return;
+  pruneState(state, now);
+  const repeats: Partial<Record<EventName, EventName>> = { eligible_visit: 'repeat_visits', notice_impression: 'repeat_impressions', campaign_opened: 'repeat_engagements' };
+  const repeat = repeats[event];
+  const previous = repeat && Object.values(aggregate(state.measurement.days)).some(campaigns => (campaigns[campaignId]?.[event] || 0) > 0);
+  const day = calendarDay(now);
+  const byRelease = state.measurement.days[day] ||= {};
+  const byCampaign = byRelease[release] ||= {};
+  const counts: EventCounts = byCampaign[campaignId] ||= {};
+  counts[event] = (counts[event] || 0) + 1;
+  if (repeat && previous) counts[repeat] = (counts[repeat] || 0) + 1;
+  state.measurement.updatedAt = day;
+}
+export function decideNotice(state: EngineState, campaignId: string, now: number): NoticeDecision {
+  pruneState(state, now);
+  if (!state.settings.enabled) return { show: false, explicit: false, reason: 'disabled' };
+  if (serviceSettings(state, campaignId).hidden) return { show: false, explicit: false, reason: 'hidden' };
+  if ((state.pendingOpen[campaignId] || 0) > now) {
+    delete state.pendingOpen[campaignId];
+    return { show: true, explicit: true };
+  }
+  if ((state.frequency.dismissedUntil[campaignId] || 0) > now || (state.frequency.lastByCampaign[campaignId] !== undefined && now - state.frequency.lastByCampaign[campaignId] < noticePolicy.serviceCooldownMs)) {
+    return { show: false, explicit: false, reason: 'cooldown' };
+  }
+  const recent = state.frequency.reservations;
+  if (recent.length >= noticePolicy.globalDailyLimit || (recent.length && now - Math.max(...recent) < noticePolicy.globalGapMs)) {
+    return { show: false, explicit: false, reason: 'global_limit' };
+  }
+  // Reserve before replying so concurrent tabs cannot all claim the same attention slot.
+  // The client records an impression separately, only after visible DOM is rendered.
+  state.frequency.reservations.push(now);
+  state.frequency.lastByCampaign[campaignId] = now;
+  return { show: true, explicit: false };
+}
+export function dismissCampaign(state: EngineState, id: string, now: number): void {
+  state.services[id] = { ...serviceSettings(state, id), minimized: true };
+  state.frequency.dismissedUntil[id] = now + noticePolicy.serviceCooldownMs;
+}

@@ -61,3 +61,10 @@ button:disabled { opacity: .65; cursor: wait; }
 
 .cfs-save-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 10px; }
 .cfs-save-line .cfs-secondary { width: auto; padding: 8px 12px; font-size: 14px; }
+
+.cfs-action-link { text-decoration: none; }
+.cfs-share { margin-top: 18px; padding-top: 14px; border-top: 1px solid #d7e5dc; }
+.cfs-share .cfs-small { margin-top: 8px; }
+
+.cfs-access-status { color: #28503c; font-size: 14px; font-weight: 650; margin: -6px 0 16px; }
+.cfs-access-status span { display: block; color: #52645a; font-weight: 400; margin-top: 3px; }
