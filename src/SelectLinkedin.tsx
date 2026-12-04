@@ -17,24 +17,18 @@ const SelectLinkedin: React.FC<SelectLinkedinProps> = ({ onBack, contacts = [], 
     // Filter contacts that have a LinkedIn URL
     const linkedinContacts = contacts.filter(c => c.linkedin);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [userName, setUserName] = useState(userNameProp || "[Your Name]");
+    const [storedName, setStoredName] = useState("[Your Name]");
+    const userName = userNameProp || storedName;
 
     useEffect(() => {
         if (typeof chrome !== "undefined" && chrome.storage?.sync) {
             chrome.storage.sync.get(["userName"], (result) => {
                 if (typeof result.userName === "string" && result.userName.trim()) {
-                    setUserName(result.userName);
+                    setStoredName(result.userName);
                 }
             });
         }
     }, []);
-    // Update userName if prop changes
-    useEffect(() => {
-        if (userNameProp) {
-            setUserName(userNameProp);
-        }
-    }, [userNameProp]);
-
     // Default outreach message
     const firstContactName = linkedinContacts[0]?.name || "[Name]";
     const outreachMessage = `Dear ${firstContactName},

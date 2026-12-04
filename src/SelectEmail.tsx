@@ -15,7 +15,10 @@ interface SelectEmailProps {
 }
 
 const SelectEmail: React.FC<SelectEmailProps> = ({ onBack, contacts = [], logoUrl, backgroundUrl, onSuccess, userName: userNameProp, serviceName = "your company", site }) => {
-    const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
+    const [deselectedEmails, setDeselectedEmails] = useState<Set<string>>(new Set());
+    const selectedEmails = new Set(contacts.flatMap(contact =>
+        contact.email && !deselectedEmails.has(contact.email) ? [contact.email] : []
+    ));
     const [userName, setUserName] = useState(userNameProp || "[Your Name]");
 
     // Always fetch fresh from storage when component mounts
@@ -29,22 +32,14 @@ const SelectEmail: React.FC<SelectEmailProps> = ({ onBack, contacts = [], logoUr
         }
     }, []); // Fetch on mount
 
-    // Initialize selection
-    useEffect(() => {
-        const allEmails = contacts.filter(c => c.email).map(c => c.email as string);
-        setSelectedEmails(new Set(allEmails));
-    }, [contacts]);
-
-    // ... rest of the component stays the same
-
     const toggleSelection = (email: string) => {
-        const newSelection = new Set(selectedEmails);
+        const newSelection = new Set(deselectedEmails);
         if (newSelection.has(email)) {
             newSelection.delete(email);
         } else {
             newSelection.add(email);
         }
-        setSelectedEmails(newSelection);
+        setDeselectedEmails(newSelection);
     };
 
     const handleGenerateDraft = () => {

@@ -1,42 +1,28 @@
-# Click for Syria Chrome Extension
+# Click for Syria
 
-**Click for Syria** is a browser extension dedicated to supporting humanitarian efforts in Syria. Millions of people in Syria are currently facing severe humanitarian crises, and this tool aims to simplify the process of taking action—whether through awareness, outreach, or direct support. 
+Version 1.1.0 is an invited desktop Chrome pilot for one Figma access campaign. It presents dated evidence, a published contact, and a complete email preview. The participant chooses whether to open Gmail, copy the message, or take no action. It does not bypass regional restrictions or send messages automatically.
 
-To learn more about the cause and how you can help beyond this extension, visit [unblocksyria.com](https://unblocksyria.com).
+## Install the pilot
 
-This project is built with React, TypeScript, and Vite to provide a seamless and effective user experience.
+Download the versioned ZIP, extract it into a permanent folder, then open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select its `dist` folder. Visit https://www.figma.com/ to see the campaign. See [installation and recovery](docs/INSTALL.md).
 
+## Develop
 
-## 🚀 Quick Start (Installation)
+The stack remains React 19, TypeScript, Vite, CRXJS, and Manifest V3. Use `npm ci`, `npm run dev`, `npm run lint`, and `npm run build`. The popup and content script share local preferences. The content UI lives in a Shadow DOM; storage changes update open notices immediately.
 
-If you just want to use the extension, follow these steps:
+The pilot campaign is defined in `src/shared/campaign.ts`. Only Figma HTTPS domains receive the content script. No tabs permission, analytics requests, or new tracking identifiers are used. Legacy source and local beta data are retained for history and rollback but are not active pilot flows.
 
-1. **Download**: Download the latest release ZIP file: [click-for-syria-v1.0.0.zip](./click-for-syria-v1.0.0.zip)
-2. **Extract**: Unzip the file to a folder on your computer.
-3. **Open Extensions**: In Chrome, go to `chrome://extensions/`.
-4. **Developer Mode**: Toggle **"Developer mode"** (top right) to ON.
-5. **Load Extension**: Click **"Load unpacked"** and select the **`dist`** folder from your extracted files.
+`VITE_PILOT_SITE_URL` selects the installation, feedback, and privacy destination at build time. Set it to the verified preview URL for preview packages; the default is the production website. Do not distribute a package until that destination serves the pilot.
 
-## 🛠 For Developers
+## Release and research
 
-### Setup
-```bash
-npm install
-```
+- [Campaign evidence](docs/CAMPAIGN_EVIDENCE.md)
+- [Release, packaging, and rollback](docs/RELEASE.md)
+- [Weekend research protocol](docs/PILOT_RESEARCH.md)
+- [Development decisions](DEVELOPMENT_LOG.md)
 
-### Development
-```bash
-npm run dev
-```
+The Friday delivery target is a verified release for invited testing. Human pilot findings, recipient responses, and changes to access must be reported separately. Draft requests and copied messages are not sent-email or impact metrics.
 
-### Build for Production
-```bash
-npm run build
-```
-This will generate a `dist` folder ready for packaging.
+## Original contributors
 
-## Features
-- Shared configuration for blocked sites.
-- Dynamic manifest generation using CRXJS.
-- Injected React overlay via Shadow DOM.
-- Integrated Instagram Post Generator and Email Outreach tools.
+Faris Siddiqui, Yaseen Halabi, Sumaiya Farook, and Manha Mirza created the original hackathon project. The historical multi-channel implementation is retained in Git history.

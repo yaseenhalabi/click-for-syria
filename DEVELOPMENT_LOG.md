@@ -334,3 +334,20 @@ Built in a single day.
 ---
 
 *Updated by Claude as development continues. Log significant decisions, new features, and anything worth remembering.*
+
+
+## December 2026 pilot decisions
+
+The pilot keeps the existing React, TypeScript, Vite, and Manifest V3 stack. The scope is now one evidence-backed Figma account-access campaign and one email flow. The earlier multi-platform templates and social flows remain in the historical source but are not entry points in the pilot. That lets us test whether people understand and choose a specific request before adding more channels.
+
+The campaign asks Figma to clarify eligibility and review reported signup/signin restrictions. It distinguishes community observations from provider policy, names the date each source was checked, and uses the publicly listed legal address with an explicit routing limitation. The historical sanctions narrative above is not the current product claim. Unblock Syria is an evidence source, not a confirmed project partner or an owned companion site.
+
+The extension now matches only HTTPS Figma domains. Content scripts read local preferences and respond to storage changes directly, so disabling and restoring an open notice do not depend on background tab messages or page reloads. This also removes the broad tabs permission. The nonmodal panel keeps the original website usable, and hiding/minimizing is reversible from the popup.
+
+The email preview includes recipient, subject, and body. Gmail receives a draft URL only after a deliberate click; copying includes the same complete message. Neither handoff proves sending. Popup blocking, clipboard denial, and failed preference writes retain a useful recovery path instead of pretending the action worked. Independent browser review caught lost Escape focus and a popup name that could be lost on close. The final launcher now receives focus after persistence succeeds, and Save name makes its saved state explicit. Names in the message preview can still be used without saving them.
+
+For the invited pilot, remote analytics is disabled. The previous backend was not established as healthy or safe, so rebuilding it would compete with the core experience and Friday deadline. We will use observed sessions and voluntary feedback with explicit denominators. Existing beta preference and local history keys remain available for rollback; no new tracking identifier is generated.
+
+The website uses the same campaign data, actual extension screenshots, manual installation guidance, and an email-based feedback composer. It does not display synthetic impact counts. Feedback is prepared locally and only leaves the page when a participant chooses their email handoff. There is no receipt claim for emails we cannot observe.
+
+Development used an isolated branch from the unpublished local baseline, preserving the original checkout. The release is version 1.1.0, with a source-identified deterministic ZIP and a retained previous package. Build and packaged-browser verification are recorded separately from public deployment and human pilot findings; none of those stages is interchangeable.

@@ -1,696 +1,166 @@
 import { createRoot } from 'react-dom/client';
-import { useState, useEffect } from 'react';
-import logoImagePath from './assets/click-for-syria.png';
-import miniLogoPath from './assets/click_for_syria_mini_logo.png';
-import syrianFlagPath from './assets/syrian-flag.png';
-import gmailLogoPath from './assets/gmail.png';
-import instagramLogoPath from './assets/instagram.png';
-import linkedinLogoPath from './assets/linkedin.png';
-import waveBackgroundPath from './assets/wave-haikei.png';
-import { blockedSites } from './shared/sites';
-import type { Contact } from './shared/sites';
-import SelectEmail from './SelectEmail';
-import SelectLinkedin from './SelectLinkedin';
-import GenerateInstaPost from './GenerateInstaPost';
-import ThankYou from './ThankYou';
-import { setSiteState } from './shared/storage';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import selectEmailStyles from './SelectEmail.css?inline';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import selectLinkedinStyles from './SelectLinkedin.css?inline';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import generateInstaStyles from './GenerateInstaPost.css?inline';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import outreachModalStyles from './OutreachModal.css?inline';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import thankYouStyles from './ThankYou.css?inline';
+import { useEffect, useRef, useState } from 'react';
+import { campaign } from './shared/campaign';
+import { feedbackUrl, readPreferences, usePreferences } from './shared/pilot';
+import type { Preferences } from './shared/pilot';
+import styles from './pilot.css?inline';
 
-// Helper to get proper URL for assets - handles both inlined data URLs and file paths
-const getAssetUrl = (assetPath: string) => {
-    // If it's already a data URL (inlined by Vite), use it directly
-    if (assetPath.startsWith('data:')) {
-        return assetPath;
+// eslint-disable-next-line react-refresh/only-export-components -- Content script mounts directly into its Shadow DOM.
+function CampaignNotice({ initial }: { initial: Preferences }) {
+  const { preferences, updatePreferences, error } = usePreferences(initial);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [nameSaving, setNameSaving] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+  const [focusReturn, requestFocusReturn] = useState(0);
+  const [view, setView] = useState<'notice' | 'campaign' | 'email'>('notice');
+  const [status, setStatus] = useState('');
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const messageField = useRef<HTMLTextAreaElement>(null);
+  const opening = useRef(false);
+  const copyPending = useRef(false);
+  const buttonTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (view !== 'notice') heading.current?.focus();
+    else if (focusReturn > 0) launcher.current?.focus();
+  }, [view, focusReturn]);
+
+  useEffect(() => () => { if (buttonTimer.current) clearTimeout(buttonTimer.current); }, []);
+
+  function openCampaign() {
+    void updatePreferences({ minimized: false });
+    setView('campaign');
+    setStatus('');
+  }
+
+  async function minimize() {
+    if (await updatePreferences({ minimized: true })) {
+      setView('notice');
+      requestFocusReturn(current => current + 1);
     }
-    // Otherwise, get the extension URL
-    return chrome.runtime.getURL(assetPath);
-};
+  }
 
-// Get the proper extension URL for assets
-const logoImage = getAssetUrl(logoImagePath);
-const miniLogoImage = getAssetUrl(miniLogoPath);
-const syrianFlagImage = getAssetUrl(syrianFlagPath);
-const gmailLogo = getAssetUrl(gmailLogoPath);
-const instagramLogo = getAssetUrl(instagramLogoPath);
-const linkedinLogo = getAssetUrl(linkedinLogoPath);
-const waveBackgroundImage = getAssetUrl(waveBackgroundPath);
-import flagWavingPath from './assets/syrian-flag-waving.jpg';
-import instaBackgroundPath from './assets/insta-background.png';
-const flagWavingImage = getAssetUrl(flagWavingPath);
-const instaBackgroundImage = getAssetUrl(instaBackgroundPath);
+  async function hide() {
+    if (await updatePreferences({ hidden: true })) setView('notice');
+  }
 
-
-// 1. Function to trigger the render logic (extracted for reuse)
-const showNotice = (site: string, contacts: Contact[], startMinimized: boolean) => {
-    const existingRoot = document.getElementById('click-for-syria-host');
-    if (existingRoot) return;
-
-    const host = document.createElement('div');
-    host.id = 'click-for-syria-host';
-    document.body.appendChild(host);
-
-    const shadow = host.attachShadow({ mode: 'open' });
-    const root = createRoot(shadow);
-
-    // Inject styles for SelectEmail
-    const styleSheet = document.createElement("style");
-    styleSheet.innerText = selectEmailStyles;
-    shadow.appendChild(styleSheet);
-
-    // Inject styles for SelectLinkedin
-    const linkedinStyleSheet = document.createElement("style");
-    linkedinStyleSheet.innerText = selectLinkedinStyles;
-    shadow.appendChild(linkedinStyleSheet);
-
-    // Inject styles for GenerateInstaPost
-    const instaStyleSheet = document.createElement("style");
-    instaStyleSheet.innerText = generateInstaStyles;
-    shadow.appendChild(instaStyleSheet);
-
-    // Inject global box-sizing reset for Shadow DOM
-    const resetStyle = document.createElement("style");
-    resetStyle.innerText = `
-        * { box-sizing: border-box; }
-    `;
-    shadow.appendChild(resetStyle);
-
-    // Inject styles for OutreachModal
-    const modalStyleSheet = document.createElement("style");
-    modalStyleSheet.innerText = outreachModalStyles;
-    shadow.appendChild(modalStyleSheet);
-
-    // Inject styles for ThankYou
-    const thankYouStyleSheet = document.createElement("style");
-    thankYouStyleSheet.innerText = thankYouStyles;
-    shadow.appendChild(thankYouStyleSheet);
-
-    const animationStyle = document.createElement('style');
-    animationStyle.innerText = `
-    @keyframes cfs-snooze-in {
-        from { opacity: 0; transform: translateY(8px); }
-        to   { opacity: 1; transform: translateY(0); }
+  const name = draftName ?? preferences.name;
+  async function saveName() {
+    if (draftName === null || nameSaving) return;
+    const value = draftName;
+    setNameSaving(true);
+    if (await updatePreferences({ name: value })) {
+      setDraftName(current => current === value ? null : current);
+      setNameSaved(true);
     }
-    @keyframes cfs-icon-in {
-        from { opacity: 0; transform: scale(0.8); }
-        to   { opacity: 1; transform: scale(1); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        * { transition: none !important; animation: none !important; }
-    }
-`;
-    shadow.appendChild(animationStyle);
+    setNameSaving(false);
+  }
+  const emailBody = campaign.emailBody + (name.trim() ? `\n\n${name.trim()}` : '');
+  const completeMessage = `To: ${campaign.recipient.email}\nSubject: ${campaign.emailSubject}\n\n${emailBody}`;
 
-    /*
-    const unmount = () => {
-        root.unmount();
-        host.remove();
-    };
-    */
-    root.render(<InjectedApp site={site} contacts={contacts} startMinimized={startMinimized} />);
-};
-
-// 2. Listen for "Push" notices from background (for SPA navigation)
-chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === 'SHOW_NOTICE') {
-        showNotice(message.site, message.contacts, message.startMinimized ?? false);
+  function openDraft() {
+    if (opening.current) return;
+    opening.current = true;
+    setHandoffBusy(true);
+    const params = new URLSearchParams({ view: 'cm', fs: '1', to: campaign.recipient.email, su: campaign.emailSubject, body: emailBody });
+    try {
+      const draft = window.open(`https://mail.google.com/mail/?${params.toString()}`, '_blank');
+      if (draft) {
+        draft.opener = null;
+        setStatus('Draft requested. Review and edit it in Gmail, then send only if you choose. If Gmail did not load, copy the message below.');
+      } else {
+        setStatus('Gmail could not be opened. Allow a new tab, or copy the message into your email app. Nothing was sent.');
+      }
+    } catch {
+      setStatus('Gmail could not be opened. Copy the message into your email app. Nothing was sent.');
     }
+    buttonTimer.current = setTimeout(() => { opening.current = false; setHandoffBusy(false); }, 900);
+  }
+
+  async function copyMessage() {
+    if (copyPending.current) return;
+    copyPending.current = true;
+    setCopyBusy(true);
+    try {
+      await navigator.clipboard.writeText(completeMessage);
+      setStatus('Message copied, including the recipient and subject. Paste it into your email app and review it before sending.');
+    } catch {
+      setStatus('Copy was blocked by the browser. Select the message below and copy it with your keyboard or context menu.');
+      messageField.current?.focus();
+      messageField.current?.select();
+    } finally {
+      copyPending.current = false;
+      setCopyBusy(false);
+    }
+  }
+
+  if (!preferences.enabled || preferences.hidden) return null;
+
+  if (preferences.minimized && view === 'notice') {
+    return <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign}><span className="cfs-dot" aria-hidden="true" />Click for Syria</button><button className="cfs-dismiss" onClick={hide} aria-label={`Hide campaign on ${campaign.service}`} title={`Hide on ${campaign.service}`}>×</button>{error && <p className="cfs-error" role="alert">{error}</p>}</aside>;
+  }
+
+  if (view === 'notice') {
+    return <aside className="cfs-notice" aria-label="Click for Syria campaign notice">
+      <div className="cfs-brand-row"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
+      <h2>{campaign.title}</h2><p>A small action for digital access in Syria. Read the evidence and decide whether to help.</p>
+      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>Review campaign</button>
+      <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
+      {error && <p className="cfs-error" role="alert">{error}</p>}
+    </aside>;
+  }
+
+  return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
+    <header className="cfs-panel-header"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
+    <div className="cfs-panel-body">
+      {view === 'campaign' ? <>
+        <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{campaign.title}</h2>
+        <p className="cfs-lead">{campaign.summary}</p>
+        <div className="cfs-request"><h3>The request</h3><p>{campaign.request}</p></div>
+        <h3>Why this contact?</h3><p><strong>{campaign.recipient.name}</strong><br /><span className="cfs-address">{campaign.recipient.email}</span></p><p>{campaign.recipient.reason} <a href={campaign.recipient.sourceUrl} target="_blank" rel="noreferrer">Verify the contact</a></p>
+        <details className="cfs-evidence"><summary>Evidence and limitations</summary><p className="cfs-small">Checked {campaign.checkedAt}</p><ul>{campaign.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul><p>{campaign.limitations}</p></details>
+        <p className="cfs-note">This notice appears because you are visiting {campaign.service}. It does not detect your location or whether your access is blocked.</p>
+        <button className="cfs-primary" onClick={() => { setView('email'); setStatus(''); }}>Review email</button>
+        <p className="cfs-small">You control the message. Nothing is sent automatically.</p>
+      </> : <>
+        <button className="cfs-link-button cfs-back" onClick={() => { setView('campaign'); setStatus(''); }}>Back to campaign</button>
+        <h2 id="cfs-heading" ref={heading} tabIndex={-1}>Review your email</h2>
+        <p>Read the full message below. You can edit it in Gmail or your own email app before deciding whether to send.</p>
+        <label className="cfs-label" htmlFor="cfs-name">Your name <span className="cfs-small">(optional)</span></label>
+        <input id="cfs-name" className="cfs-input" type="text" autoComplete="name" maxLength={80} value={name} onChange={event => { setDraftName(event.target.value); setNameSaved(false); }} />
+        <div className="cfs-save-line"><button className="cfs-secondary" onClick={() => { void saveName(); }} disabled={draftName === null || nameSaving}>{nameSaving ? 'Saving…' : 'Save name'}</button><span className="cfs-small" aria-live="polite">{draftName !== null ? 'Not saved yet.' : nameSaved ? 'Name saved.' : ''}</span></div>
+        <p className="cfs-small">Choose Save name to keep it on this device for next time. Leave blank to omit your signature.</p>
+        <label className="cfs-label" htmlFor="cfs-message">Recipient, subject and message</label>
+        <textarea ref={messageField} id="cfs-message" className="cfs-message" readOnly rows={13} value={completeMessage} />
+        <div className="cfs-actions"><button className="cfs-primary" onClick={openDraft} disabled={handoffBusy}>{handoffBusy ? 'Opening Gmail…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={() => { void copyMessage(); }} disabled={copyBusy}>{copyBusy ? 'Copying…' : 'Copy message'}</button></div>
+        <div className="cfs-status" role="status" aria-live="polite">{status}</div>
+        <p className="cfs-small">Opening a draft or copying text does not send an email.</p>
+      </>}
+      {error && <p className="cfs-error" role="alert">{error}</p>}
+    </div>
+    <footer className="cfs-panel-footer"><a href={feedbackUrl} target="_blank" rel="noreferrer">Give feedback</a><button className="cfs-link-button" onClick={hide}>Hide on {campaign.service}</button><p>No usage analytics. Feedback is voluntary.</p></footer>
+  </section>;
+}
+
+async function mountNotice() {
+  if (document.getElementById('click-for-syria-host')) return;
+  const initial = await readPreferences();
+  if (document.getElementById('click-for-syria-host')) return;
+  const host = document.createElement('div');
+  host.id = 'click-for-syria-host';
+  const shadow = host.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = styles;
+  shadow.appendChild(style);
+  const container = document.createElement('div');
+  shadow.appendChild(container);
+  document.body.appendChild(host);
+  createRoot(container).render(<CampaignNotice initial={initial} />);
+}
+
+void mountNotice().catch(() => {
+  // An extension update invalidates old content-script contexts; a reload reinstates it.
 });
-
-// 3. The "Pull" fix: Ask the background script if we should show something RIGHT NOW
-// This fixes the landing page issue because it runs as soon as the script loads.
-chrome.runtime.sendMessage({ type: 'CHECK_CURRENT_SITE' }, (response) => {
-    if (response && response.shouldShow) {
-        showNotice(response.site, response.contacts, response.startMinimized ?? false);
-    }
-});
-
-// eslint-disable-next-line react-refresh/only-export-components -- content script entry, no exports by design
-const InjectedApp = ({ site, contacts, startMinimized: initialMinimized }: {
-    site: string;
-    contacts: Contact[];
-    startMinimized: boolean;
-}) => {
-    const [currentView, setCurrentView] = useState<'home' | 'email' | 'linkedin' | 'insta' | 'thankyou'>('home');
-    const [userName, setUserName] = useState("[Your Name]");
-    useEffect(() => {
-        if (typeof chrome !== "undefined" && chrome.storage?.sync) {
-            chrome.storage.sync.get(['userName'], (result) => {
-                if (typeof result.userName === 'string' && result.userName.trim()) {
-                    setUserName(result.userName);
-                }
-            });
-        }
-    }, []);
-
-    // Get service name from blockedSites, fallback to domain
-    const blockedSite = blockedSites.find(s => site.includes(s.domain) || s.domain.includes(site));
-    const serviceName = blockedSite?.name || site;
-
-    // State for service image
-    const [serviceImageLoaded, setServiceImageLoaded] = useState(false);
-    const [serviceImageUrl, setServiceImageUrl] = useState<string | null>(null);
-
-    const [isMinimized, setIsMinimized] = useState(initialMinimized);
-    const [isDismissed, setIsDismissed] = useState(false);
-    const [isHovered, setIsHovered] = useState(false);
-    const [isSnoozeMenuOpen, setIsSnoozeMenuOpen] = useState(false);
-
-
-    const handleHide = () => {
-        setSiteState(site, { dismissed: true });
-        setIsMinimized(true);
-    };
-
-    const handleRestore = () => {
-        setIsMinimized(false);
-    };
-
-    // Try to load the service image dynamically
-    useEffect(() => {
-        if (blockedSite?.name) {
-            const imageName = blockedSite.name.replace(/\s+/g, '-') + '.jpg';
-            const imageUrl = chrome.runtime.getURL(`assets/${imageName}`);
-
-            // Test if image exists by trying to load it
-            const img = new Image();
-            img.onload = () => {
-                setServiceImageUrl(imageUrl);
-                setServiceImageLoaded(true);
-            };
-            img.onerror = () => {
-                setServiceImageLoaded(false);
-                setServiceImageUrl(null);
-            };
-            img.src = imageUrl;
-        }
-    }, [blockedSite?.name]);
-
-    if (isDismissed) {
-        return null;
-    }
-
-
-    if (isMinimized) {
-        return (
-            <>
-                {isSnoozeMenuOpen && (
-                    <div
-                        style={{
-                            position: 'fixed',
-                            bottom: '100px',
-                            right: '30px',
-                            width: '220px',
-                            backgroundColor: '#fff',
-                            borderRadius: '12px',
-                            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                            padding: '8px 0',
-                            zIndex: 2147483647,
-                            fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
-                            animation: 'cfs-snooze-in 150ms ease-out',
-                        }}
-                    >
-                        {[
-                            {
-                                // React state only — does NOT write to storage
-                                label: 'Hide for this session',
-                                onClick: () => {
-                                    setIsDismissed(true);
-                                    setIsSnoozeMenuOpen(false);
-                                },
-                            },
-                            {
-                                // Sets hideUntil only — does NOT set dismissed: true
-                                label: 'Hide for today',
-                                onClick: () => {
-                                    setSiteState(site, { hideUntil: Date.now() + 86400000 });
-                                    setIsDismissed(true);
-                                    setIsSnoozeMenuOpen(false);
-                                },
-                            },
-                            {
-                                label: 'Hide permanently on this site',
-                                onClick: () => {
-                                    setSiteState(site, { permanentlyDisabled: true });
-                                    setIsDismissed(true);
-                                    setIsSnoozeMenuOpen(false);
-                                },
-                            },
-                        ].map(({ label, onClick }) => (
-                            <button
-                                key={label}
-                                onClick={onClick}
-                                style={{
-                                    display: 'block',
-                                    width: '100%',
-                                    padding: '10px 16px',
-                                    background: 'none',
-                                    border: 'none',
-                                    textAlign: 'left',
-                                    fontSize: '14px',
-                                    fontFamily: 'inherit',
-                                    color: '#1a1a1a',
-                                    cursor: 'pointer',
-                                    lineHeight: 1.4,
-                                }}
-                                onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f5f5f5')}
-                                onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                        <div style={{ borderTop: '1px solid #eee', margin: '4px 0' }} />
-                        <button
-                            onClick={() => setIsSnoozeMenuOpen(false)}
-                            style={{
-                                display: 'block',
-                                width: '100%',
-                                padding: '8px 16px',
-                                background: 'none',
-                                border: 'none',
-                                textAlign: 'left',
-                                fontSize: '13px',
-                                fontFamily: 'inherit',
-                                color: '#666',
-                                cursor: 'pointer',
-                            }}
-                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f5f5f5')}
-                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                )}
-                <div
-                    onClick={handleRestore}
-                    onMouseEnter={() => setIsHovered(true)}
-                    onMouseLeave={() => setIsHovered(false)}
-                    style={{
-                        position: 'fixed',
-                        bottom: '30px',
-                        right: '30px',
-                        width: '60px',
-                        height: '60px',
-                        backgroundColor: '#fff',
-                        borderRadius: '50%',
-                        cursor: 'pointer',
-                        zIndex: 2147483647,
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'transform 0.2s ease',
-                        border: '2px solid white', // Ensures white circle appearance
-                        transform: isHovered ? 'scale(1.1)' : 'scale(1)',
-                        animation: 'cfs-icon-in 200ms ease-out',
-                    }}
-                >
-                    {/* The 'x' button */}
-                    {isHovered && (
-                        <div
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setIsSnoozeMenuOpen(true);
-                            }}
-                            style={{
-                                position: 'absolute',
-                                top: '-5px',
-                                left: '-5px',
-                                width: '20px',
-                                height: '20px',
-                                backgroundColor: '#e0e0e0', // Light grey circle
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: '#666', // Dark grey 'x'
-                                fontSize: '12px',
-                                fontWeight: 'bold',
-                                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                zIndex: 10
-                            }}
-                        >
-                            ✕
-                        </div>
-                    )}
-                    <img
-                        src={miniLogoImage}
-                        alt="Restored"
-                        style={{
-                            width: '70%',
-                            height: '70%',
-                            objectFit: 'contain',
-                            borderRadius: '0'
-                        }}
-                    />
-                </div>
-            </>
-        );
-    }
-
-    if (currentView === 'email') {
-        return (
-            <div style={{
-                position: 'fixed',
-                bottom: '30px',
-                right: '30px',
-                zIndex: 2147483647,
-                backgroundColor: '#fff', // Ensure background for visibility
-                borderRadius: '24px', // Increased from 16px
-                boxShadow: '0 12px 48px rgba(0,0,0,0.25)', // Increased shadow
-                // SelectEmail container has max-width 600px handled by CSS, but we need a wrapper to position it fixed like the notification
-                width: '600px',
-                maxWidth: 'calc(100vw - 60px)', // Ensure it doesn't touch edges on small screens
-                overflow: 'hidden',
-                border: '1px solid rgba(0,0,0,0.05)', // Subtle border
-                boxSizing: 'border-box'
-            }}>
-                <SelectEmail
-                    onBack={() => setCurrentView('home')}
-                    contacts={contacts}
-                    logoUrl={logoImage}
-                    backgroundUrl={waveBackgroundImage}
-                    onSuccess={() => setCurrentView('thankyou')}
-                    userName={userName}
-                    serviceName={serviceName}
-                    site={site}
-                />
-            </div>
-        );
-    }
-
-    if (currentView === 'linkedin') {
-        return (
-            <div style={{
-                position: 'fixed',
-                bottom: '30px',
-                right: '30px',
-                zIndex: 2147483647,
-                backgroundColor: '#fff', // Ensure background for visibility
-                borderRadius: '24px', // Increased from 16px
-                boxShadow: '0 12px 48px rgba(0,0,0,0.25)', // Increased shadow
-                // SelectLinkedin container has max-width 600px handled by CSS, but we need a wrapper to position it fixed like the notification
-                width: '600px',
-                maxWidth: 'calc(100vw - 60px)', // Ensure it doesn't touch edges on small screens
-                overflow: 'hidden',
-                border: '1px solid rgba(0,0,0,0.05)', // Subtle border
-                boxSizing: 'border-box'
-            }}>
-                <SelectLinkedin
-                    onBack={() => setCurrentView('home')}
-                    contacts={contacts}
-                    logoUrl={logoImage}
-                    backgroundUrl={waveBackgroundImage}
-                    serviceName={serviceName}
-                />
-            </div>
-        );
-    }
-
-    if (currentView === 'insta') {
-        return (
-            <div style={{
-                position: 'fixed',
-                bottom: '30px',
-                right: '30px',
-                zIndex: 2147483647,
-                backgroundColor: '#fff',
-                borderRadius: '24px',
-                boxShadow: '0 12px 48px rgba(0,0,0,0.25)',
-                width: '600px',
-                maxWidth: 'calc(100vw - 60px)',
-                overflow: 'hidden',
-                border: '1px solid rgba(0,0,0,0.05)',
-                boxSizing: 'border-box'
-            }}>
-                <GenerateInstaPost
-                    onBack={() => setCurrentView('home')}
-                    serviceName={serviceName}
-                    serviceLogoUrl={serviceImageUrl || undefined}
-                    instaBackgroundUrl={instaBackgroundImage}
-                    logoUrl={logoImage}
-                    backgroundUrl={waveBackgroundImage}
-                    site={site}
-                />
-            </div>
-        );
-    }
-
-    if (currentView === 'thankyou') {
-        return (
-            <div style={{
-                position: 'fixed',
-                bottom: '30px',
-                right: '30px',
-                zIndex: 2147483647,
-                backgroundColor: '#fff',
-                borderRadius: '24px',
-                boxShadow: '0 12px 48px rgba(0,0,0,0.25)',
-                width: '600px',
-                maxWidth: 'calc(100vw - 60px)',
-                overflow: 'hidden',
-                border: '1px solid rgba(0,0,0,0.05)',
-                boxSizing: 'border-box'
-            }}>
-                <ThankYou
-                    onBack={() => setCurrentView('email')}
-                    logoUrl={logoImage}
-                    flagImageUrl={flagWavingImage}
-                />
-            </div>
-        );
-    }
-
-    return (
-        <div style={{
-            position: 'fixed',
-            bottom: '30px',
-            right: '30px',
-            backgroundColor: '#fff',
-            border: '1px solid rgba(0,0,0,0.05)', // Subtle border instead of #e0e0e0
-            borderRadius: '24px', // Increased from 12px
-            boxShadow: '0 12px 48px rgba(0,0,0,0.25)', // Stronger shadow
-            zIndex: 2147483647,
-            fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            color: '#333',
-            overflow: 'hidden',
-            width: '600px',
-            maxWidth: 'calc(100vw - 60px)', // Ensure 30px margin on both sides if screen is small
-            boxSizing: 'border-box'
-        }}>
-            {/* Top Bar */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                padding: '16px 24px',
-                borderBottom: '1px solid #eee',
-                backgroundColor: '#fafafa'
-            }}>
-                {/* Show me later - Left side */}
-                <span
-                    onClick={handleHide}
-                    style={{
-                        position: 'absolute',
-                        left: '24px',
-                        fontSize: '14px',
-                        color: '#666',
-                        cursor: 'pointer',
-                        textDecoration: 'underline',
-                        transition: 'color 0.2s ease'
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#333')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
-                >
-                    Hide
-                </span>
-
-                {/* Logo - Center */}
-                <img
-                    src={logoImage}
-                    alt="Click for Syria"
-                    style={{
-                        height: '28px',
-                        width: 'auto'
-                    }}
-                />
-            </div>
-
-            {/* Main Content */}
-            <div style={{
-                padding: '24px 32px',
-                textAlign: 'center'
-            }}>
-                {/* Main Heading */}
-                <h1 style={{
-                    fontSize: '32px',
-                    fontWeight: 400,
-                    margin: '0 0 32px 0',
-                    lineHeight: 1.3,
-                    color: '#1a1a1a'
-                }}>
-                    Did you know that <strong> {serviceName} </strong> is{' '}
-                    <span style={{ color: '#ce1126', fontWeight: 700 }}>blocked</span>{' '}
-                    for Syrians?
-                </h1>
-
-                {/* Service Logo and Syrian Flag Images */}
-                <div style={{
-                    marginBottom: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '10px'
-                }}>
-                    {serviceImageLoaded && serviceImageUrl && (
-                        <img
-                            src={serviceImageUrl}
-                            alt={serviceName}
-                            style={{
-                                width: '100px',
-                                height: 'auto',
-                                borderRadius: '4px'
-                            }}
-                        />
-                    )}
-                    <img
-                        src={syrianFlagImage}
-                        alt="Syrian Flag"
-                        style={{
-                            width: '120px',
-                            height: 'auto',
-                            borderRadius: '4px'
-                        }}
-                    />
-                </div>
-
-                {/* Subheading */}
-                <h2 style={{
-                    fontSize: '20px',
-                    fontWeight: 700,
-                    margin: '0 0 24px 0',
-                    color: '#1a1a1a'
-                }}>
-                    You can help unblock it!
-                </h2>
-
-                {/* Action Buttons */}
-                <div style={{
-                    display: 'flex',
-                    gap: '0',
-                    justifyContent: 'center'
-                }}>
-                    {/* Send Email Button */}
-                    <button
-                        onClick={() => setCurrentView('email')}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '14px 24px',
-                            backgroundColor: '#fff',
-                            border: '1px solid #e0e0e0',
-                            borderRadius: '8px 0 0 8px',
-                            color: '#1a1a1a',
-                            fontSize: '15px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f5f5f5';
-                            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.12)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#fff';
-                            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
-                        }}
-                    >
-                        <img src={gmailLogo} alt="Gmail" style={{ width: '20px', height: '20px' }} />
-                        Send Email
-                    </button>
-
-                    {/* Generate Post Button */}
-                    <button
-                        onClick={() => setCurrentView('insta')}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '14px 24px',
-                            backgroundColor: '#fff',
-                            borderTop: '1px solid #e0e0e0',
-                            borderBottom: '1px solid #e0e0e0',
-                            borderLeft: 'none',
-                            borderRight: 'none',
-                            borderRadius: '0',
-                            color: '#1a1a1a',
-                            fontSize: '15px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f5f5f5';
-                            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.12)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#fff';
-                            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
-                        }}
-                    >
-                        <img src={instagramLogo} alt="Instagram" style={{ width: '20px', height: '20px' }} />
-                        Generate Post
-                    </button>
-
-                    {/* Send Linkedin Button */}
-                    <button
-                        onClick={() => setCurrentView('linkedin')}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '14px 24px',
-                            backgroundColor: '#fff',
-                            border: '1px solid #e0e0e0',
-                            borderRadius: '0 8px 8px 0',
-                            color: '#1a1a1a',
-                            fontSize: '15px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#f5f5f5';
-                            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.12)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#fff';
-                            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)';
-                        }}
-                    >
-                        <img src={linkedinLogo} alt="LinkedIn" style={{ width: '20px', height: '20px' }} />
-                        Send Linkedin
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};

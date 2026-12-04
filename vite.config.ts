@@ -4,6 +4,7 @@ import { crx } from '@crxjs/vite-plugin'
 import manifest from './manifest.config'
 
 export default defineConfig({
+  publicDir: 'pilot-public',
   plugins: [
     react(),
     crx({ manifest }),
