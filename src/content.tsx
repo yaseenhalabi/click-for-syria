@@ -2,11 +2,15 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState } from 'react';
 import type { Campaign } from './shared/campaigns';
 import { findCampaignForHostname } from './shared/matching';
-import { registerVisit, requestNotice, trackLocalEvent } from './shared/engine';
+import { claimFeedbackPrompt, registerVisit, requestNotice, trackLocalEvent } from './shared/engine';
 import type { EventName } from './shared/engine';
-import { feedbackUrl, readPreferences, usePreferences } from './shared/pilot';
+import type { ProductErrorCode } from './shared/telemetry-types';
+import { readPreferences, usePreferences } from './shared/pilot';
 import type { Preferences } from './shared/pilot';
 import styles from './pilot.css?inline';
+import FeedbackForm from './FeedbackForm';
+import type { FeedbackSource } from './FeedbackForm';
+import feedbackStyles from './FeedbackForm.css?inline';
 
 // eslint-disable-next-line react-refresh/only-export-components -- Content script mounts directly into its Shadow DOM.
 function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign: Campaign }) {
@@ -22,8 +26,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   const [nameSaving, setNameSaving] = useState(false);
   const [nameSaved, setNameSaved] = useState(false);
   const [focusReturn, requestFocusReturn] = useState(0);
-  const [view, setView] = useState<'notice' | 'campaign' | 'email'>('notice');
+  const [view, setView] = useState<'notice' | 'campaign' | 'email' | 'feedback'>('notice');
   const [status, setStatus] = useState('');
+  const [feedbackSource, setFeedbackSource] = useState<FeedbackSource>('campaign');
+  const [feedbackInvitation, setFeedbackInvitation] = useState(false);
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [copyBusy, setCopyBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -40,7 +46,9 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
 
   useEffect(() => () => { if (buttonTimer.current) clearTimeout(buttonTimer.current); }, []);
 
-  const track = (event: EventName) => { void trackLocalEvent(campaign.id, event).catch(() => undefined); };
+  const track = (event: EventName, code?: ProductErrorCode) => { void trackLocalEvent(campaign.id, event, code).catch(() => undefined); };
+
+  useEffect(() => { if (error) void trackLocalEvent(campaign.id, 'product_error', 'settings_failed').catch(() => undefined); }, [error, campaign.id]);
 
   useEffect(() => {
     let disposed = false;
@@ -57,7 +65,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
           void trackLocalEvent(campaign.id, 'campaign_opened').catch(() => undefined);
         }
       } catch {
-        if (!disposed) setEngineError('The campaign could not be loaded. Reload this page to try again.');
+        if (!disposed) {
+          setEngineError('The campaign could not be loaded. Reload this page to try again.');
+          void trackLocalEvent(campaign.id, 'product_error', 'notice_failed').catch(() => undefined);
+        }
       }
     };
     const onVisible = () => {
@@ -119,6 +130,17 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
 
 
 
+  function openFeedback(source: FeedbackSource = 'campaign') {
+    setFeedbackSource(source);
+    setFeedbackInvitation(false);
+    setView('feedback');
+    track('feedback_opened');
+  }
+
+  function offerFeedback() {
+    void claimFeedbackPrompt().then(show => { if (show) setFeedbackInvitation(true); }).catch(() => undefined);
+  }
+
   function openCampaign() {
     void updatePreferences({ minimized: false });
     setView('campaign');
@@ -128,6 +150,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
 
   async function minimize() {
     if (await updatePreferences({ minimized: true })) {
+      track('notice_minimized');
       setView('notice');
       requestFocusReturn(current => current + 1);
     }
@@ -161,11 +184,14 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
       const draft = window.open(`https://mail.google.com/mail/?${params.toString()}`, '_blank');
       if (draft) {
         draft.opener = null;
+        offerFeedback();
         setStatus('Draft requested. Review and edit it in Gmail, then send only if you choose. If Gmail did not load, copy the message below.');
       } else {
+        track('product_error', 'draft_blocked');
         setStatus('Gmail could not be opened. Allow a new tab, or copy the message into your email app. Nothing was sent.');
       }
     } catch {
+      track('product_error', 'draft_blocked');
       setStatus('Gmail could not be opened. Copy the message into your email app. Nothing was sent.');
     }
     buttonTimer.current = setTimeout(() => { opening.current = false; setHandoffBusy(false); }, 900);
@@ -179,8 +205,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     try {
       await navigator.clipboard.writeText(completeMessage);
       track('message_copied');
+      offerFeedback();
       setStatus('Message copied, including the recipient and subject. Paste it into your email app and review it before sending.');
     } catch {
+      track('product_error', 'clipboard_unavailable');
       setStatus('Copy was blocked by the browser. Select the message below and copy it with your keyboard or context menu.');
       messageField.current?.focus();
       messageField.current?.select();
@@ -198,8 +226,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     try {
       await navigator.clipboard.writeText(campaign.reportUrl);
       track('report_link_copied');
+      offerFeedback();
       setStatus('Report link copied. You can share the current evidence with someone else.');
     } catch {
+      track('product_error', 'clipboard_unavailable');
       setStatus('Copy was blocked. Select the report link below and copy it with your keyboard.');
       reportLinkField.current?.focus();
       reportLinkField.current?.select();
@@ -223,7 +253,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   if (!admitted || !preferences.enabled || preferences.hidden) return null;
 
   if (preferences.minimized && view === 'notice') {
-    return <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign}><span className="cfs-dot" aria-hidden="true" />Click for Syria</button><button className="cfs-dismiss" onClick={hide} aria-label={`Hide campaign on ${campaign.service}`} title={`Hide on ${campaign.service}`}>×</button>{error && <p className="cfs-error" role="alert">{error}</p>}</aside>;
+    return <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign}><span className="cfs-dot" aria-hidden="true" />Click for Syria</button><button className="cfs-link-button" onClick={() => openFeedback('dismiss')}>Feedback</button><button className="cfs-dismiss" onClick={hide} aria-label={`Hide campaign on ${campaign.service}`} title={`Hide on ${campaign.service}`}>×</button>{error && <p className="cfs-error" role="alert">{error}</p>}</aside>;
   }
 
   if (view === 'notice') {
@@ -239,15 +269,15 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
     <header className="cfs-panel-header"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
     <div className="cfs-panel-body">
-      {view === 'campaign' ? <>
+      {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : view === 'campaign' ? <>
         <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{campaign.title}</h2>
         <p className="cfs-access-status">{{ blocked: 'Reported blocked', partial: 'Partially available', uncertain: 'Access uncertain', available: 'Reported available' }[campaign.status]}<span>Checked {campaign.checkedAt}</span></p>
         <p className="cfs-lead">{campaign.summary}</p>
         <div className="cfs-request"><h3>The request</h3><p>{campaign.request}</p></div>
-        {canEmail && campaign.recipient && <><h3>Why this contact?</h3><p><strong>{campaign.recipient.name}</strong><br /><span className="cfs-address">{campaign.recipient.email}</span></p><p>{campaign.recipient.reason} <a href={campaign.recipient.sourceUrl} target="_blank" rel="noreferrer">Verify the contact</a></p></>}
-        <details className="cfs-evidence"><summary>Evidence and limitations</summary><p className="cfs-small">Checked {campaign.checkedAt}</p><ul>{campaign.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul><p>{campaign.limitations}</p></details>
+        {canEmail && campaign.recipient && <><h3>Why this contact?</h3><p><strong>{campaign.recipient.name}</strong><br /><span className="cfs-address">{campaign.recipient.email}</span></p><p>{campaign.recipient.reason} <a href={campaign.recipient.sourceUrl} onClick={() => track('evidence_opened')} target="_blank" rel="noreferrer">Verify the contact</a></p></>}
+        <details className="cfs-evidence" onToggle={event => { if (event.currentTarget.open) track('evidence_opened'); }}><summary>Evidence and limitations</summary><p className="cfs-small">Checked {campaign.checkedAt}</p><ul>{campaign.sources.map(source => <li key={source.url}><a href={source.url} onClick={() => track('evidence_opened')} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul><p>{campaign.limitations}</p></details>
         <p className="cfs-note">This notice appears because you are visiting {campaign.service}. It does not detect your location or whether your access is blocked.</p>
-        {canEmail ? <><button className="cfs-primary" onClick={() => { setView('email'); setStatus(''); track('email_previewed'); }}>Review email</button><p className="cfs-small">You control the message. Nothing is sent automatically.</p></> : <><a className="cfs-primary cfs-action-link" href={campaign.reportUrl} target="_blank" rel="noreferrer" onClick={() => track('report_opened')}>Open current access report</a><p className="cfs-small">Review the evidence and available reporting routes. We do not have a verified outreach recipient for this service.</p></>}
+        {canEmail ? <><button className="cfs-primary" onClick={() => { setView('email'); setStatus(''); track('email_previewed'); }}>Review email</button><p className="cfs-small">You control the message. Nothing is sent automatically.</p></> : <><a className="cfs-primary cfs-action-link" href={campaign.reportUrl} target="_blank" rel="noreferrer" onClick={() => { track('report_opened'); offerFeedback(); }}>Open current access report</a><p className="cfs-small">Review the evidence and available reporting routes. We do not have a verified outreach recipient for this service.</p></>}
         <div className="cfs-share"><label className="cfs-label" htmlFor="cfs-report-link">Share the evidence</label><input ref={reportLinkField} id="cfs-report-link" className="cfs-input" value={campaign.reportUrl} readOnly /><button className="cfs-link-button" disabled={copyBusy} onClick={() => { void copyReportLink(); }}>Copy report link</button><p className="cfs-small" role="status">{status}</p></div>
       </> : <>
         <button className="cfs-link-button cfs-back" onClick={() => { setView('campaign'); setStatus(''); }}>Back to campaign</button>
@@ -263,9 +293,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
         <div className="cfs-status" role="status" aria-live="polite">{status}</div>
         <p className="cfs-small">Opening a draft or copying text does not send an email.</p>
       </>}
+      {feedbackInvitation && view !== 'feedback' && <div className="cfs-feedback-invitation"><p>Was this useful? A quick answer helps us improve.</p><button className="cfs-link-button" onClick={() => openFeedback('usefulness')}>Give feedback</button><button className="cfs-link-button" onClick={() => setFeedbackInvitation(false)}>Not now</button></div>}
       {(error || engineError) && <p className="cfs-error" role="alert">{error || engineError}</p>}
     </div>
-    <footer className="cfs-panel-footer"><a href={feedbackUrl} target="_blank" rel="noreferrer" onClick={() => track('feedback_opened')}>Give feedback</a><button className="cfs-link-button" onClick={hide}>Hide on {campaign.service}</button><p>{preferences.measurementEnabled ? 'Usage counts stay on this device. Export only if you choose.' : 'Usage measurement is off. Feedback is voluntary.'}</p></footer>
+    <footer className="cfs-panel-footer"><button className="cfs-link-button" onClick={() => openFeedback()}>Give feedback</button><button className="cfs-link-button" onClick={hide}>Hide on {campaign.service}</button><p>Feedback is voluntary and sent only when you submit it.</p></footer>
   </section>;
 }
 
@@ -279,7 +310,7 @@ async function mountNotice() {
   host.id = 'click-for-syria-host';
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
-  style.textContent = styles;
+  style.textContent = styles + '\n' + feedbackStyles;
   shadow.appendChild(style);
   const container = document.createElement('div');
   shadow.appendChild(container);

@@ -1,0 +1,21 @@
+.cfs-feedback { color: #192a24; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.5; text-align: left; }
+.cfs-feedback *, .cfs-feedback *::before, .cfs-feedback *::after { box-sizing: border-box; }
+.cfs-feedback-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+.cfs-feedback .cfs-feedback-heading h2 { margin: 0; font-size: 23px; line-height: 1.25; outline: none; }
+.cfs-feedback-heading button { border: 0; background: transparent; color: #315b46; font-size: 24px; width: 32px; height: 32px; cursor: pointer; flex-shrink: 0; }
+.cfs-feedback fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.cfs-feedback label { display: block; margin: 12px 0 5px; font-weight: 650; font-size: 14px; }
+.cfs-feedback label span { font-weight: 400; }
+.cfs-feedback select, .cfs-feedback textarea { display: block; width: 100%; min-width: 0; max-width: 100%; padding: 10px; font: inherit; border: 1px solid #8fa399; border-radius: 6px; background: white; color: #192a24; }
+.cfs-feedback textarea { resize: vertical; }
+.cfs-feedback .cfs-feedback-note { font-size: 13px; color: #52645a; margin: 6px 0 12px; overflow-wrap: anywhere; }
+.cfs-feedback-submit { display: block; width: 100%; margin-top: 16px; padding: 11px; border: 1px solid #00713a; border-radius: 7px; color: white; background: #00713a; font: inherit; font-weight: 650; cursor: pointer; }
+.cfs-feedback button:disabled { opacity: .65; cursor: wait; }
+.cfs-feedback-copy { border: 0; padding: 4px 0; background: transparent; color: #315b46; font: inherit; text-decoration: underline; cursor: pointer; }
+.cfs-feedback .cfs-feedback-status { margin: 12px 0; font-size: 14px; }
+.cfs-feedback-reference { overflow-wrap: anywhere; }
+.cfs-feedback :is(button, input, select, textarea):focus-visible { outline: 3px solid #b84530; outline-offset: 3px; }
+.cfs-feedback-invitation { padding: 12px 0; border-top: 1px solid #d7e5dc; margin-top: 14px; }
+.cfs-feedback-invitation p { margin-bottom: 6px; font-size: 14px; }
+.cfs-feedback-invitation button + button { margin-left: 16px; }
+.cfs-dismiss-feedback { display: flex; flex-wrap: wrap; gap: 4px; }

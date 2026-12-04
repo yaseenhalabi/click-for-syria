@@ -14,6 +14,6 @@ export default defineManifest({
   action: { default_popup: 'index.html', default_title: 'Click for Syria settings', default_icon: 'icon.png' },
   background: { service_worker: 'src/background.ts', type: 'module' },
   content_scripts: [{ js: ['src/content.tsx'], matches: sitePatterns }],
-  host_permissions: sitePatterns,
-  permissions: ['storage'],
+  host_permissions: [...sitePatterns, 'https://us.i.posthog.com/*', 'https://eu.i.posthog.com/*'],
+  permissions: ['storage', 'alarms'],
 });

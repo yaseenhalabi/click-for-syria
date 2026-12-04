@@ -14,7 +14,10 @@ export const restoreService = (campaignId: string) => request<PilotSnapshot>('re
 export const openCampaign = (campaignId: string) => request<void>('open', { campaignId });
 export const exportMeasurement = async () => JSON.stringify((await getPilotSnapshot()).measurement, null, 2);
 export const resetMeasurement = () => request<PilotSnapshot>('reset');
-export const trackLocalEvent = (campaignId: string, event: EventName) => request<void>('event', { campaignId, event });
+export const trackLocalEvent = (campaignId: string, event: EventName, errorCode?: import('./telemetry-types').ProductErrorCode) => request<void>('event', { campaignId, event, errorCode });
 export const registerVisit = (campaignId: string) => request<PilotSnapshot>('visit', { campaignId });
 export const requestNotice = (campaignId: string) => request<NoticeDecision>('notice', { campaignId });
 export const dismissNotice = (campaignId: string) => request<PilotSnapshot>('dismiss', { campaignId });
+
+export { getTelemetryStatus, setTelemetryConsent, completeFirstRun, submitFeedback, claimFeedbackPrompt } from './telemetry';
+export type { TelemetryStatus, FeedbackInput, FeedbackResult } from './telemetry-types';

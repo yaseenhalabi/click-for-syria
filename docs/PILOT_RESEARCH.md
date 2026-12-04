@@ -1,6 +1,6 @@
 # Click for Syria weekend pilot test plan
 
-Version 1.2.0 • December 4, 2026 • Owner: Faris Siddiqui
+Version 1.3.0 • December 4, 2026 • Owner: Faris Siddiqui
 
 The weekend pilot tests whether service-specific notices are useful during ordinary browsing, whether they stay out of the way, and whether people can complete an informed action. A policy change is a longer-term outcome. This plan separates natural behavior from tasks assigned for usability testing.
 
@@ -10,13 +10,13 @@ Recruit 10 to 15 reachable supporters who use desktop Chrome, aiming for at leas
 
 | When | Work | Record |
 | --- | --- | --- |
-| Friday, December 4 | Verify the packaged release; give participants installation instructions and explain optional local counts | Invitation, installation attempt and result, release, planned testing mode |
+| Friday, December 4 | Verify the packaged release; give participants installation instructions and explain optional PostHog analytics, local counts and voluntary saved feedback | Invitation, installation attempt and result, release, planned testing mode |
 | Saturday, December 5 | Let a natural-use cohort browse normally; observe three to five separately labeled guided sessions | Exposure, interruptions, comprehension, attempted actions, coaching |
 | Sunday, December 6 | Follow up with both cohorts; fix the most consequential failure and retest with at least two people | What changed, version before and after, whether the failure recurred |
 | Monday, December 7 | Review findings and choose the next product decision | Actual counts, evidence, limitations, continue/change/pause decision |
 | Tuesday, December 8 | Freeze features and prepare a faithful product walkthrough | Verified demo and explanation of decisions, results, and unresolved questions |
 
-Do not send advocacy emails or submit access reports merely to satisfy a test. Participants may decline, stop, or turn off the extension. Sharing feedback or a local counts export is optional.
+Do not send advocacy emails or submit access reports merely to satisfy a test. Participants may decline, stop, or turn off the extension. Analytics opt-in, feedback and sharing a local counts export are all optional. The extension must remain usable with analytics off.
 
 ## Natural use comes before a guided task
 
@@ -44,7 +44,7 @@ Run a separate 15 to 20 minute session. If a natural-use participant later joins
 5. For an email-enabled service, ask them to inspect the recipient and complete message, then open a draft or copy it. Stop before sending. Do not require sign-in to Gmail; the copy route is a valid task outcome.
 6. For a service without a verified email recipient, ask them to locate and open the access-report route or copy its link. Stop before submitting a report. Ask what information they would need to contribute responsibly.
 7. Ask them to dismiss a notice, hide one service, restore it, and turn all notices off. Check that they can continue their original browser task.
-8. If they opted into local counts, show how to inspect, export, reset, and turn collection off. Review the export before any voluntary sharing. Do not pressure them to enable collection for the test.
+8. Ask them to find the always-available feedback form and inspect its disclosure. A test may stop before sending. When a real response is appropriate, distinguish PostHog acceptance from a locally queued response or error. If they opted into analytics, show how to turn it off. Local counts have separate export/reset controls. Do not pressure anyone to enable collection.
 9. Ask what they would keep, change, or remove. Record the feedback before explaining the intended design.
 
 Observe behavior before offering help. Record every intervention. A participant finding the action only after coaching is an assisted completion.
@@ -60,13 +60,17 @@ Observe behavior before offering help. Record every intervention. A participant 
 | Details opened, action not started | Investigate trust, relevance, the request, and available action |
 | Draft requested or link copied | Action intent only; not a sent email, submitted report, or beneficiary outcome |
 | Participant says they sent or submitted | Self-reported completion; keep separate from observable product events |
-| No export and uncertain recall | Exposure unknown; do not convert missing data to zero |
+| No usable analytics/export and uncertain recall | Exposure unknown; do not convert missing data to zero |
 
 The passive policy is at most one notice per service in 24 hours, at most three notices across all services in a rolling 24 hours, and at least 30 minutes between notices. Only visible pages can show a passive notice. Dismissal quiets the service; permanent hiding persists until restored. A manually opened campaign is a separate path and can bypass these limits.
 
-## Local counts and the research record
+## Measurement and the research record
 
-Local counts are off by default. They remain on the participant's device unless the participant reviews an export and chooses to share it. Disabling collection deletes the counts. Only the latest 30 days are included; older counts are removed when the extension next runs. There is no automatic analytics transmission.
+Local counts are off by default. They remain on the participant's device unless the participant reviews an export and chooses to share it. Disabling collection deletes the counts. Only the latest 30 days are included; older counts are removed when the extension next runs. Local counts are separate from remote analytics. In 1.3.0, users may explicitly enable limited PostHog behavioral events. That consent is off by default and is not required for feedback or product use. Turning remote analytics off stops behavioral collection, deletes its anonymous device ID, and clears queued behavioral events. Deliberately submitted feedback can remain queued because its consent is separate.
+
+Use the private PostHog dashboard only after a configured QA event has been verified in the actual project and spending controls have been checked. Keep environment=qa out of participant results. Remote data covers opted-in installations only; opted-out or offline activity is unknown, not zero. Reinstalling or turning analytics off resets the anonymous identity, so devices are not people. Website visit and download counts are not collected; the measured onboarding funnel begins inside the extension. A draft launch or copy event remains intent, never proof of a send.
+
+Saved feedback uses the same four question IDs on the website and in the extension. Record usefulness, free text, optional dismissal reason and natural/guided/internal-qa/unknown context. The after-action usefulness invitation appears at most once per seven days and can be ignored. An extension response marked queued is not delivered; queues expire after seven days and can fail. Website failures require the open page to retry. Never count queued submissions as accepted responses.
 
 When an export is voluntarily shared, read its actual schema rather than assuming an event exists. Counts should be interpreted by service and release: eligible visits, suppressed notices, actual notice impressions, detail views, action requests, dismissals, and repeat encounters. A repeated detail view is not automatically a repeated passive impression. Reset or collection-disabled periods make a zero count incomplete evidence about prior use. Days with recorded data are not a count of all days installed or all browsing days. An absent date is unknown, not proof of no activity. Record the installation date and observation period manually before calculating a denominator.
 
@@ -79,7 +83,7 @@ Maintain one research row per participant/session, using a research code assigne
 | Release and service | Attribute behavior to the version and service actually used |
 | First or repeat encounter | Record the participant's report and counter evidence separately |
 | Installation and coaching | Attempt, result, and help given |
-| Collection context | Counts enabled, reset, disabled, exported, or not shared |
+| Collection context | Remote analytics consent, delivery gaps, local counts/reset/export, or not shared |
 | Exposure | Verified notice, self-reported notice, eligible-but-suppressed, no eligible visit, or unknown |
 | Furthest action | Details, draft request, message copy, report-page open, report-link copy, or no action |
 | Outcome and source | Observed completion, self-report, or unknown; never infer sending |
@@ -87,7 +91,7 @@ Maintain one research row per participant/session, using a research code assigne
 
 Internal QA uses separate browser profiles and records. Exclude developers' sessions, fixtures, automated runs, and pre-release trials from participant metrics. Do not merge counts across releases or add overlapping funnel stages as if they were unique people. No public impact counter should be populated from this pilot.
 
-Identifiable feedback and research notes follow the pilot deletion date of January 3, 2027. Retain non-identifying findings and aggregate counts only when they preserve the source and limitations.
+Identifiable research notes follow the pilot deletion date of January 3, 2027. Review PostHog feedback and events at the pilot close; apply the documented account retention/deletion procedure rather than assuming local queue expiry deletes remote records. Never claim automatic remote deletion unless configured and verified. Retain non-identifying findings and aggregate counts only when they preserve the source and limitations.
 
 ## Review criteria
 

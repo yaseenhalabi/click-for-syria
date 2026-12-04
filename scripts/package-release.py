@@ -19,6 +19,13 @@ if manifest['version'] != json.loads((root / 'package.json').read_text())['versi
     raise SystemExit('Build version does not match source version.')
 if not any(args.site_url in path.read_text() for path in (root / 'dist/assets').glob('*.js')):
     raise SystemExit('Requested website URL is not present in built assets; rebuild with VITE_PILOT_SITE_URL.')
+assets = '\n'.join(path.read_text() for path in (root / 'dist/assets').glob('*.js'))
+if 'phx_' in assets:
+    raise SystemExit('Refusing to package a private administrative credential.')
+if 'phc_controlled' in assets or 'phc_test' in assets:
+    raise SystemExit('Refusing to package a controlled-test analytics configuration.')
+if 'phc_' not in assets or '01a2401e-6acf-0000-7701-72aca99fee54' not in assets:
+    raise SystemExit('Verified pilot analytics and survey configuration is missing.')
 commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
 metadata = {
     'version': manifest['version'],
@@ -26,7 +33,8 @@ metadata = {
     'catalog_source': 'src/shared/campaigns.ts',
     'host_patterns': manifest['host_permissions'],
     'website_url': args.site_url,
-    'measurement': 'opt-in local counts; voluntary export; no remote telemetry',
+    'measurement': 'fresh opt-in PostHog analytics; separately submitted survey feedback; optional local counts',
+    'analytics_environment': 'pilot',
 }
 files = {str(path.relative_to(root)): path.read_bytes()
          for path in sorted((root / 'dist').rglob('*'))

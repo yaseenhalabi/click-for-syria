@@ -1,3 +1,5 @@
+import { flushTelemetry, handleTelemetry, queueBehavior, readTelemetry, startTelemetry } from './telemetry-background';
+import { telemetryStorageKey } from './shared/capture';
 import { campaigns } from './shared/campaigns';
 import { findCampaignForHostname } from './shared/matching';
 import { eventNames } from './shared/engine-types';
@@ -46,12 +48,18 @@ async function notifyCampaign(id: string, expanded: boolean): Promise<boolean> {
   } catch { return false; }
 }
 
-const clientEvents = new Set<EventName>(['notice_impression', 'campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'feedback_opened']);
+const clientEvents = new Set<EventName>(['notice_impression', 'campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'feedback_opened', 'evidence_opened', 'notice_minimized', 'product_error']);
 
 async function handle(message: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   const now = Date.now();
   const state = await readState(now);
   const before = JSON.stringify(state);
+  const telemetry = await readTelemetry();
+  const telemetryBefore = JSON.stringify(telemetry);
+  const observe = (campaignId: string, event: EventName) => {
+    recordEvent(state, campaignId, event, release, now);
+    queueBehavior(telemetry, event, campaignId, fromPage ? 'campaign' : 'popup', typeof message.errorCode === 'string' ? message.errorCode : undefined);
+  };
   pruneState(state, now);
   const operation = message.operation;
   const id = typeof message.campaignId === 'string' ? message.campaignId : '';
@@ -69,7 +77,10 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const update = message.update && typeof message.update === 'object' ? message.update as Record<string, unknown> : {};
 
   if (operation === 'settings') {
-    if (typeof update.enabled === 'boolean') state.settings.enabled = update.enabled;
+    if (typeof update.enabled === 'boolean' && update.enabled !== state.settings.enabled) {
+      state.settings.enabled = update.enabled;
+      queueBehavior(telemetry, update.enabled ? 'notices_enabled' : 'notices_disabled', undefined, 'popup');
+    }
     if (typeof update.name === 'string') state.settings.name = update.name.slice(0, 80);
     if (typeof update.measurementEnabled === 'boolean' && update.measurementEnabled !== state.settings.measurementEnabled) {
       state.settings.measurementEnabled = update.measurementEnabled;
@@ -79,8 +90,11 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   } else if (operation === 'service') {
     const service = { ...serviceSettings(state, id) };
     if (typeof update.hidden === 'boolean') {
+      if (update.hidden && !service.hidden) {
+        recordEvent(state, id, 'dismissed', release, now);
+        queueBehavior(telemetry, 'service_muted', id, fromPage ? 'campaign' : 'popup');
+      }
       service.hidden = update.hidden;
-      if (update.hidden) recordEvent(state, id, 'dismissed', release, now);
     }
     if (typeof update.minimized === 'boolean') service.minimized = update.minimized;
     state.services[id] = service;
@@ -91,37 +105,38 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     delete state.frequency.lastByCampaign[id];
     if (operation === 'open') state.pendingOpen[id] = now + 5 * 60 * 1000;
     for (const document of Object.values(state.documents)) if (document.campaignId === id) delete document.decision;
+    if (operation === 'restore') observe(id, 'service_restored');
     openAfterSave = operation;
   } else if (operation === 'visit') {
     const document = state.documents[documentKey] ||= { at: now, campaignId: id };
     if (!document.visit) {
       document.visit = true;
-      recordEvent(state, id, 'eligible_visit', release, now);
+      observe(id, 'eligible_visit');
     }
   } else if (operation === 'notice') {
     const document = state.documents[documentKey] ||= { at: now, campaignId: id };
     if (campaign!.proactive === false && !state.pendingOpen[id]) {
       const decision = { show: false, explicit: false, reason: 'inactive' as const };
-      if (document.decision?.reason !== 'inactive') recordEvent(state, id, 'suppressed_inactive', release, now);
+      if (document.decision?.reason !== 'inactive') observe(id, 'suppressed_inactive');
       document.decision = decision;
       result = decision;
     }
     else if (document.decision?.show && state.settings.enabled && !serviceSettings(state, id).hidden) result = document.decision;
     else {
       const decision = decideNotice(state, id, now);
-      if (decision.reason && decision.reason !== document.decision?.reason) recordEvent(state, id, `suppressed_${decision.reason}` as EventName, release, now);
+      if (decision.reason && decision.reason !== document.decision?.reason) observe(id, `suppressed_${decision.reason}` as EventName);
       document.decision = decision;
       result = decision;
     }
   } else if (operation === 'dismiss') {
     dismissCampaign(state, id, now);
-    recordEvent(state, id, 'dismissed', release, now);
+    observe(id, 'dismissed');
   } else if (operation === 'event') {
     const event = message.event as EventName;
     if (!eventNames.includes(event) || !clientEvents.has(event)) throw new Error('Unknown event.');
     const document = state.documents[documentKey] ||= { at: now, campaignId: id };
     if (event !== 'notice_impression' || !document.impression) {
-      recordEvent(state, id, event, release, now);
+      observe(id, event);
       if (event === 'notice_impression') document.impression = true;
     }
   } else if (operation === 'reset') {
@@ -131,7 +146,10 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     state.documents = {};
   } else if (operation !== 'snapshot') throw new Error('Unknown operation.');
 
-  if (JSON.stringify(state) !== before) await chrome.storage.local.set({ [engineStorageKey]: state });
+  const updates: Record<string, unknown> = {};
+  if (JSON.stringify(state) !== before) updates[engineStorageKey] = state;
+  if (JSON.stringify(telemetry) !== telemetryBefore) updates[telemetryStorageKey] = telemetry;
+  if (Object.keys(updates).length) await chrome.storage.local.set(updates);
   if (openAfterSave && state.settings.enabled) {
     const notified = await notifyCampaign(id, openAfterSave === 'open');
     if (notified) {
@@ -142,9 +160,21 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   return result === undefined ? snapshot(state, now) : result;
 }
 
+startTelemetry(serialize);
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type !== 'PILOT_ENGINE') return;
-  serialize(() => handle(message, sender)).then(result => sendResponse({ ok: true, result })).catch(error => sendResponse({ ok: false, error: error instanceof Error ? error.message : 'Settings could not be saved.' }));
+  if (message?.type !== 'PILOT_ENGINE' && message?.type !== 'PILOT_TELEMETRY') return;
+  const fromPage = !!sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''));
+  if (fromPage && (!sender.url || !findCampaignForHostname(new URL(sender.url).hostname))) { sendResponse({ ok: false, error: 'Unsupported service.' }); return; }
+  serialize(() => message.type === 'PILOT_ENGINE' ? handle(message, sender) : handleTelemetry(message, fromPage)).then(async result => {
+    if (message.type === 'PILOT_TELEMETRY' && message.operation === 'feedback') {
+      await Promise.race([flushTelemetry().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 8000))]);
+      const receipt = (await readTelemetry()).feedback[message.input?.submissionId];
+      sendResponse({ ok: true, result: receipt || result });
+    } else {
+      sendResponse({ ok: true, result });
+      void flushTelemetry().catch(() => undefined);
+    }
+  }).catch(error => sendResponse({ ok: false, error: error instanceof Error ? error.message : 'Settings could not be saved.' }));
   return true;
 });
 chrome.runtime.onInstalled.addListener(() => { void serialize(async () => { const now = Date.now(); await chrome.storage.local.set({ [engineStorageKey]: await readState(now) }); }); });

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "questions": {
+    "usefulness": { "id": "983b1b23-90dd-5072-9f22-fb82854b0cc3", "question": "How useful was Click for Syria?" },
+    "text": { "id": "206b54d7-14e6-5686-983d-a8e5e3ef02ad", "question": "What worked, or what should change?" },
+    "reason": { "id": "67207408-2491-5607-b58d-106e260c7adc", "question": "Why did you dismiss the notice?" },
+    "context": { "id": "cc22aaf1-f2a9-5f7e-a20e-0a90d9a95f0d", "question": "How were you trying the extension?" }
+  },
+  "reasons": ["Not relevant", "Too frequent", "Bad timing", "Already acted", "Other"],
+  "contexts": ["natural", "guided", "internal-qa", "unknown"],
+  "sources": ["popup", "campaign", "dismiss", "usefulness", "website"],
+  "maxTextLength": 2000
+}
