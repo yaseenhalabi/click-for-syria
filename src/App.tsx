@@ -156,6 +156,7 @@ function App() {
         {ready && screen === 'feedback' && <section className="popup-section"><FeedbackForm source="popup" onClose={() => navigate('home')} /></section>}
         {ready && screen === 'settings' && <>
         <section className="popup-section"><h2 tabIndex={-1}>Settings</h2>
+          <p className="muted">Installed version {chrome.runtime.getManifest().version}</p>
           <label className="toggle-row"><span>Campaign notices enabled</span><input type="checkbox" checked={preferences!.enabled} disabled={busy} onChange={event => { void run(() => updatePilotSettings({ enabled: event.target.checked })); }} /></label>
           <fieldset className="notice-frequency"><legend>Notice frequency</legend>
             {frequencyFields.map(({ key, label, unit }) => <label key={key}>{label}

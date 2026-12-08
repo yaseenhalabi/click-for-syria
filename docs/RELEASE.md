@@ -11,12 +11,20 @@ Use the public ingestion configuration in .env.example with the pilot PostHog pr
 ```sh
 npm run build
 node --test tests/*.test.ts tests/*.test.cjs
-python3 scripts/package-release.py --output releases/click-for-syria-1.4.4.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+node --experimental-vm-modules tests/packaged-privacy.cjs
+# Commit reviewed source and matching dist before packaging.
+python3 scripts/package-release.py --output releases/click-for-syria-1.4.5.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.4.4-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.4.4.zip and reload.
+Upload click-for-syria-1.4.5-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.4.5.zip and reload.
 
 ## Verify the release
+
+The packager requires a clean Git checkout and an exact match between `dist/` and its committed files. The manual ZIP's `release.json` records the source commit, tree, repository, branch, and runtime checksums. Both ZIPs have adjacent SHA-256 files. Existing ZIPs and checksums cannot be overwritten. Increment the version, rebuild, commit, and use new archive names for changed releases. The old 1.4.2 ZIPs were replaced with different contents and are retained only as historical artifacts; their earlier test report does not certify those replacements.
+
+Extract the new manual ZIP into an ignored temporary directory under `test-results/`. Set `EXTENSION_DIST` to that extracted `dist/`, `PLAYWRIGHT_MODULE` to an installed Playwright module, and `CHROME_EXECUTABLE` to Chrome for Testing. Run `node --test tests/consent-worker.test.cjs`, `node tests/toolbar-menu.cjs`, and `node tests/corner-launcher.cjs`. Run `node --experimental-vm-modules tests/packaged-privacy.cjs "$EXTENSION_DIST"` too. Check the ZIP's SHA-256 and every file against `release.json`, then compare its runtime to the installed `dist/`. These checks must pass on the exact ZIP being delivered.
+
+For an upgrade check, also set `PREVIOUS_EXTENSION_DIST` to the retained preceding runtime and run `node tests/upgrade.cjs`. It uses a disposable profile and a fixed unpacked path to verify that saved preferences, company hiding, consent choices, and the extension ID survive replacement of the runtime. It does not use your Chrome profile.
 
 Test a fresh install and an upgrade from the preceding pilot. Open a supported site and an unrelated site, check dismissal and restoration, and preview an email draft. In automated tests, intercept the Gmail handoff so the test cannot send an email.
 

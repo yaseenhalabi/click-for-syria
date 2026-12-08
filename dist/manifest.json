@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Click for Syria BETA",
   "description": "THIS EXTENSION IS FOR BETA TESTING. Review reported access issues in Syria and draft an email to a supported service.",
-  "version": "1.4.4",
-  "version_name": "1.4.4 pilot",
+  "version": "1.4.5",
+  "version_name": "1.4.5 pilot",
   "icons": {
     "128": "icon.png"
   },
@@ -19,7 +19,7 @@
   "content_scripts": [
     {
       "js": [
-        "assets/content.tsx-loader-CM186R6j.js"
+        "assets/content.tsx-loader-0VvBk3ZT.js"
       ],
       "matches": [
         "https://*.figma.com/*",
@@ -129,7 +129,7 @@
       "resources": [
         "assets/FeedbackForm-Pmj4DZ-m.js",
         "assets/capture-ByxgR5qr.js",
-        "assets/content.tsx-Ddy1QCOv.js"
+        "assets/content.tsx-uvy7CNDj.js"
       ],
       "use_dynamic_url": false
     }

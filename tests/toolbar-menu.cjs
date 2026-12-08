@@ -35,7 +35,18 @@ const path = require('node:path');
   assert.equal(gmail.hostname,'mail.google.com');
   assert.equal(gmail.searchParams.get('body'),'Please review access in Syria.');
   assert.ok(gmail.searchParams.get('to'));
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async text => { window.capturedEmail = text; };
+  });
+  await page.getByRole('button',{name:'Copy email',exact:true}).click();
+  await page.getByText('Email copied with its recipient and subject.',{exact:true}).waitFor();
+  const copied = await page.evaluate(() => window.capturedEmail);
+  assert.ok(copied.includes('Please review access in Syria.'));
+  assert.ok(copied.includes(gmail.searchParams.get('to')));
+  assert.ok(copied.includes(gmail.searchParams.get('su')));
   await page.getByRole('button',{name:'Settings',exact:true}).click();
+  const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
+  await page.getByText(`Installed version ${version}`,{exact:true}).waitFor();
   await page.getByRole('checkbox',{name:'Campaign notices enabled'}).waitFor();
   const sharing=page.getByRole('checkbox',{name:'I agree to share these usage events',exact:true});
   assert.equal(await sharing.isChecked(),false);
@@ -57,6 +68,6 @@ const path = require('node:path');
   await page.reload();
   await page.getByRole('heading',{name:'Choose a company to email'}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS fresh install, 25-company home, search, editable draft, intercepted Gmail handoff, Settings, Feedback, reopen, no runtime errors');
+  console.log('PASS fresh install, 25-company home, search, editable draft, intercepted Gmail and copy actions, installed version, Settings, Feedback, reopen, no runtime errors');
  } finally {await context.close();fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1});

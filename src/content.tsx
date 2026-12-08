@@ -302,7 +302,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
         <div className="cfs-brand-row"><span className="cfs-brand">Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
         <h2>{campaign.alertTitle}</h2><p>{campaign.noticeText}</p>
         <button className="cfs-primary" onClick={openCampaign}>Email {campaign.service}</button>
-        <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
+        <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service} until restored in Settings</button>
         {error && <p className="cfs-error" role="alert">{error}</p>}
       </aside>}
       <aside ref={launcherArea} className="cfs-launcher" aria-label="Click for Syria">
@@ -312,7 +312,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
           if (event.key === 'Escape') { event.stopPropagation(); setDismissOptions(false); dismissButton.current?.focus(); }
         }}>
           <h3>Click for Syria on {campaign.service}</h3>
-          <button onClick={() => { setClosedForPage(true); setDismissOptions(false); }}>Close for now<span>Show again on your next visit</span></button>
+          <button onClick={() => { setClosedForPage(true); setDismissOptions(false); }}>Close for this page<span>Show again after a reload or new visit</span></button>
           <button disabled={snoozing} onClick={() => { void snooze(); }}>Hide on {campaign.service} for 24 hours</button>
           <button disabled={snoozing} onClick={() => { void hide(); }}>Hide on {campaign.service} forever<span>You can restore it in Settings</span></button>
           {(dismissError || error) && <p className="cfs-error" role="alert">{dismissError || error}</p>}
@@ -323,7 +323,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }
 
   return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
-    <header className="cfs-panel-header"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
+    <header className="cfs-panel-header"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign to logo" title="Minimize to logo">×</button></header>
     <div className="cfs-panel-body">
       {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : <>
         <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{canEmail ? `Email ${campaign.service} about access` : campaign.title}</h2>
