@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Click for Syria BETA",
   "description": "THIS EXTENSION IS FOR BETA TESTING. Review reported access issues in Syria and draft an email to a supported service.",
-  "version": "1.4.6",
-  "version_name": "1.4.6 pilot",
+  "version": "1.4.7",
+  "version_name": "1.4.7 pilot",
   "icons": {
     "128": "icon.png"
   },

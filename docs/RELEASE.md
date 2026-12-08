@@ -13,10 +13,10 @@ npm run build
 node --test tests/*.test.ts tests/*.test.cjs
 node --experimental-vm-modules tests/packaged-privacy.cjs
 # Commit reviewed source and matching dist before packaging.
-python3 scripts/package-release.py --output releases/click-for-syria-1.4.6.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+python3 scripts/package-release.py --output releases/click-for-syria-1.4.7.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.4.6-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.4.6.zip and reload.
+Upload click-for-syria-1.4.7-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.4.7.zip and reload.
 
 ## Verify the release
 

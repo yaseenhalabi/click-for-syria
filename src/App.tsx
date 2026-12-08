@@ -26,7 +26,7 @@ const sum = (counts: EventCounts, names: (keyof EventCounts)[]) => names.reduce(
 
 function UsageDisclosure({ id }: { id: string }) {
   return <div id={id} className="muted">
-    <p>Help Faris Siddiqui measure whether people use the email tools. If you agree, PostHog in the US receives an event when you ask to open a draft or successfully copy an email. Each event includes its time, random event and installation IDs, the extension version, and when and how you consented. The installation ID links actions from this installation.</p>
+    <p>Help Click for Syria understand whether people use its email tools. If you agree, PostHog in the US receives an event when you ask to open a draft or successfully copy an email. Each event includes its time, random event and installation IDs, the extension version, and when and how you consented. The installation ID links actions from this installation.</p>
     <p>These actions can suggest an interest in advocacy for Syria. Usage events exclude the company, pages visited, your name and email text. All features work with sharing off. You can withdraw in Settings at any time. <a href={chrome.runtime.getURL('privacy.html')} target="_blank" rel="noreferrer">Read the privacy notice</a>.</p>
   </div>;
 }
