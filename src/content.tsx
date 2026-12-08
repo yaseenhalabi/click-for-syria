@@ -259,8 +259,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   if (view === 'notice') {
     return <aside className="cfs-notice" aria-label="Click for Syria campaign notice">
       <div className="cfs-brand-row"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
-      <h2>Access to {campaign.service} in Syria</h2><p>{campaign.status === 'partial' ? 'Some features may work; others remain restricted.' : 'See current access reports and choose whether to act.'}</p>
-      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>Review campaign</button>
+      <h2>Access to {campaign.service} in Syria</h2><p>{campaign.noticeText || campaign.summary}</p>
+      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>Review the request</button>
       <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
       {error && <p className="cfs-error" role="alert">{error}</p>}
     </aside>;
@@ -291,7 +291,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
         <textarea ref={messageField} id="cfs-message" className="cfs-message" readOnly rows={13} value={completeMessage} />
         <div className="cfs-actions"><button className="cfs-primary" onClick={openDraft} disabled={handoffBusy}>{handoffBusy ? 'Opening Gmail…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={() => { void copyMessage(); }} disabled={copyBusy}>{copyBusy ? 'Copying…' : 'Copy message'}</button></div>
         <div className="cfs-status" role="status" aria-live="polite">{status}</div>
-        <p className="cfs-small">Opening a draft or copying text does not send an email.</p>
+        <button className="cfs-secondary" onClick={hide}>Done with {campaign.service} · stop reminders</button>
+        <p className="cfs-small">This hides reminders for {campaign.service} on this device. You can restore them in the toolbar.</p>
       </>}
       {feedbackInvitation && view !== 'feedback' && <div className="cfs-feedback-invitation"><p>Was this useful? A quick answer helps us improve.</p><button className="cfs-link-button" onClick={() => openFeedback('usefulness')}>Give feedback</button><button className="cfs-link-button" onClick={() => setFeedbackInvitation(false)}>Not now</button></div>}
       {(error || engineError) && <p className="cfs-error" role="alert">{error || engineError}</p>}

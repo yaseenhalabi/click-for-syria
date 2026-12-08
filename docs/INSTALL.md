@@ -1,13 +1,13 @@
-# Install Click for Syria 1.3.0
+# Install Click for Syria 1.3.1
 
 This invited pilot works in desktop Chrome. It surfaces service-specific access reports and useful actions while you browse. It does not unblock services, test your location, or send messages automatically.
 
 1. Download the versioned ZIP and extract it into a permanent folder, such as Documents/Click for Syria. Keep that folder in place.
-2. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the extracted `dist` folder. Check version 1.3.0.
+2. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the extracted `dist` folder. Check version 1.3.1.
 3. Pin Click for Syria from Chrome's puzzle-piece menu. The extension uses local storage, alarms for retries, 30 domain patterns covering 25 services, and PostHog ingestion access for optional usage sharing and submitted feedback. It does not request all-site access or read unrelated pages.
-4. Open the menu and complete Get started. Optional usage sharing is unchecked; keeping it off does not limit campaigns. For natural-use testing, browse normally first. Notices are small, at most three in a rolling 24 hours, at least 30 minutes apart, and once per service per 24 hours. Some uncertain records are toolbar-only. No notice does not necessarily indicate a failure.
+4. Open the menu and complete Get started. Optional usage sharing is unchecked; keeping it off does not limit campaigns. For natural-use testing, browse normally first. Notices are small, at most three in a rolling 24 hours, at least 30 minutes apart, and once per service per 24 hours. Only Figma, Slack and Notion show automatic notices. All 22 report-only services are available from the toolbar. No notice does not necessarily indicate a failure.
 5. For a guided example, click the extension, choose a service, and select **View campaign**. Review the access state, evidence, limitations, and action. An appropriate verified contact is required for email. Other services offer a current report and report-link sharing.
-6. For email, choose **Review email**. Your name is optional; **Save name** keeps it locally. Review recipient, subject, and body, then open Gmail or copy the message. Review and edit in your email app; send only if you choose.
+6. For email, choose **Review email**. Your name is optional; **Save name** keeps it locally. Review recipient, subject, and body, then open Gmail or copy the message. Review and edit in your email app; send only if you choose. Back in the extension, choose Done with this company to stop its reminders. Restore them in the toolbar at any time.
 
 ## Controls and recovery
 
@@ -27,6 +27,6 @@ This invited pilot works in desktop Chrome. It surfaces service-specific access 
 
 ## Update or remove
 
-Keep the existing installation folder path. Back it up, replace its package files with the new release, then click **Reload** on Click for Syria at `chrome://extensions`. Restarting Chrome alone is not a substitute for Reload. Check version 1.3.0, then refresh open service tabs. This release expands the supported site list, so review any Chrome site-access notice. Keep only one copy enabled; do not remove and reinstall if you want to preserve settings.
+Keep the existing installation folder path. Back it up, replace its package files with the new release, then click **Reload** on Click for Syria at `chrome://extensions`. Restarting Chrome alone is not a substitute for Reload. Check version 1.3.1, then refresh open service tabs. This release expands the supported site list, so review any Chrome site-access notice. Keep only one copy enabled; do not remove and reinstall if you want to preserve settings.
 
 To remove, choose **Remove** at `chrome://extensions`. You can then delete the extracted folder. Removing the extension clears local settings. To roll back, restore the retained 1.1.1 files in the same folder, click Reload, and refresh service tabs; old preferences are retained for that version.

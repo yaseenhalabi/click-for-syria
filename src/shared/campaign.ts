@@ -5,9 +5,9 @@ export const campaign = {
     "figma.com"
   ],
   "serviceUrl": "https://www.figma.com/",
-  "title": "Ask Figma to clarify access",
+  "title": "Ask Figma to review account access in Syria",
   "summary": "People in Syria have reported being unable to sign up or sign in to Figma. A working landing page does not establish access to the design tool.",
-  "request": "Ask Figma to publish its current eligibility guidance for users in Syria and review the reported sign-up and sign-in restrictions.",
+  "request": "Ask Figma to review the reported sign-up and sign-in failures and restore access for eligible users.",
   "checkedAt": "December 3, 2026",
   "recipient": {
     "name": "Figma legal team",
@@ -30,6 +30,7 @@ export const campaign = {
     }
   ],
   "limitations": "Unblock Syria reports failed sign-up and sign-in checks on September 19, 2026, and a working landing page on October 22, 2026. Its entry was updated November 26. We have not independently tested access from Syria. Figma's general terms do not settle current Syria-specific eligibility. Beneficiary review of this pilot is pending.",
-  "emailSubject": "Request for clarification on Figma access for users in Syria",
-  "emailBody": "Hello Figma legal team,\n\nI am writing to ask for clarification about Figma access for people in Syria.\n\nUnblock Syria reports failed sign-up and sign-in attempts on September 19, 2026, while noting that Figma's landing page worked on October 22. These community reports may not reflect every user's current experience:\nhttps://unblocksyria.com/en/services/figma\n\nCould your team clarify whether people located in Syria are currently eligible to create accounts and use Figma, and review the reported sign-up and sign-in restrictions? A public explanation of any remaining restrictions and the appropriate route for affected users would be helpful.\n\nI understand that eligibility may depend on applicable requirements and individual circumstances. If another team handles this question, please direct me to the appropriate contact.\n\nThank you for considering this request."
+  "emailSubject": "Please review Figma sign-up and sign-in access in Syria",
+  "emailBody": "Hello Figma legal team,\n\nCould you route this request to the team responsible for account access? Please review the reported sign-up and sign-in failures in Syria and restore access for eligible users. If restrictions still apply, please publish the current eligibility rules.\n\nUnblock Syria recorded failed account checks in September and a working landing page in October. Could your team confirm what users can access today?\nhttps://unblocksyria.com/en/services/figma\n\nThank you.",
+  "noticeText": "People in Syria have reported trouble signing up and signing in. Ask Figma to review account access."
 };

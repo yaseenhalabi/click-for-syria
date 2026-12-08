@@ -16,6 +16,7 @@ export interface Campaign {
   evidenceUpdatedAt: string;
   reportUrl: string;
   proactive?: boolean;
+  noticeText?: string;
   recipient?: { name: string; email: string; reason: string; sourceUrl: string };
   emailSubject?: string;
   emailBody?: string;
@@ -36,6 +37,7 @@ function report(entry: ReportEntry): Campaign {
   const reportUrl = `https://unblocksyria.com/en/services/${slug}`;
   return {
     ...fields,
+    proactive: false,
     checkedAt,
     title: `Review ${entry.service} access`,
     request: 'Read the current feature-level report. If you have firsthand experience, use its correction or report-a-change link to contribute a dated observation. Do not submit a test report or claim an experience you did not have.',
@@ -45,15 +47,17 @@ function report(entry: ReportEntry): Campaign {
   };
 }
 
-function outreach(entry: Campaign, recipient: NonNullable<Campaign['recipient']>, observation: string, request: string): Campaign {
+function outreach(entry: Campaign, recipient: NonNullable<Campaign['recipient']>, observation: string, request: string, noticeText: string): Campaign {
   return {
     ...entry,
-    title: `Ask ${entry.service} to clarify access`,
+    proactive: true,
+    noticeText,
+    title: `Ask ${entry.service} to review access in Syria`,
     request,
     recipient,
     sources: [...entry.sources, { label: `${entry.service} published contact`, url: recipient.sourceUrl }],
-    emailSubject: `Request for clarification on ${entry.service} access for users in Syria`,
-    emailBody: `Hello ${recipient.name},\n\nI am writing to ask for clarification about ${entry.service} access for people in Syria.\n\n${observation} These community reports may not reflect every user's current experience:\n${entry.reportUrl}\n\n${request} A public explanation of the current eligibility rules and the appropriate support route would help affected users.\n\nIf another team handles this question, please direct me to the appropriate contact. I understand that eligibility may depend on individual circumstances and applicable requirements.\n\nThank you for considering this request.`,
+    emailSubject: `Please review ${entry.service} access in Syria`,
+    emailBody: `Hello ${recipient.name},\n\n${request}\n\n${observation} The dated report is here: ${entry.reportUrl}\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.`,
   };
 }
 
@@ -83,7 +87,7 @@ export const campaigns: Campaign[] = [
   }), {
     name: 'Slack support team', email: 'feedback@slack.com', sourceUrl: 'https://slack.com/intl/de-de/kontakt-impressum',
     reason: 'Slack publishes this contact for non-privacy topics. We are asking for clarification and routing to the appropriate access-review team; delivery and a reply are not guaranteed.',
-  }, 'Unblock Syria records a location-based block on September 29, 2026, preventing access to Slack.', 'Could you clarify whether people located in Syria can currently create accounts and join Slack workspaces, and review the reported location-based restriction?'),
+  }, 'Unblock Syria records a location-based block on September 29, 2026, preventing access to Slack.', 'Could you review the reported location block on Slack? If people in Syria are eligible to use Slack, please restore their ability to create accounts and join workspaces. If a restriction still applies, please explain which features it covers.', 'A location block was reported on Slack. Ask Slack to review access to accounts and workspaces.'),
   report({
     id: 'udemy', service: 'Udemy', domains: ['udemy.com'], serviceUrl: 'https://www.udemy.com/', slug: 'udemy', status: 'blocked', category: 'Education', evidenceUpdatedAt: '2026-11-30',
     summary: 'Unblock Syria records failed site and course access on October 8, 2026. Its November update reports a support reply saying restrictions remain under review, without a change to access.',
@@ -113,7 +117,7 @@ export const campaigns: Campaign[] = [
   }), {
     name: 'Notion team', email: 'team@makenotion.com', sourceUrl: 'https://app.notion.com/terms',
     reason: 'Notion publishes this general questions contact in its terms center. We are asking for current eligibility guidance and routing; delivery and a reply are not guaranteed.',
-  }, 'Unblock Syria records failed site and account access on October 1, 2026, and app.notion.com access on October 2.', 'Could you clarify whether users located in Syria are currently eligible to use Notion, and review the reported site and account-access restrictions?'),
+  }, 'Unblock Syria records failed site and account access on October 1, 2026, and app.notion.com access on October 2.', 'Could you review the reported problems reaching Notion and accessing accounts from Syria? If users there are eligible, please restore access. If a restriction still applies, please publish the current access rules.', 'People in Syria have reported trouble accessing Notion accounts. Ask Notion to review the issue.'),
   report({
     id: 'github', service: 'GitHub', domains: ['github.com'], serviceUrl: 'https://github.com/', slug: 'github', status: 'partial', category: 'Development', evidenceUpdatedAt: '2026-11-08',
     summary: 'Public repository cloning and signed-in use were reported working in February 2026. A release-file download timed out on November 7, and paid/private-feature restrictions were reported earlier.',

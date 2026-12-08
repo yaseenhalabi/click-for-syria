@@ -150,7 +150,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   if (JSON.stringify(state) !== before) updates[engineStorageKey] = state;
   if (JSON.stringify(telemetry) !== telemetryBefore) updates[telemetryStorageKey] = telemetry;
   if (Object.keys(updates).length) await chrome.storage.local.set(updates);
-  if (openAfterSave && state.settings.enabled) {
+  if (openAfterSave && state.settings.enabled && (openAfterSave === 'open' || campaign!.proactive !== false)) {
     const notified = await notifyCampaign(id, openAfterSave === 'open');
     if (notified) {
       delete state.pendingOpen[id];

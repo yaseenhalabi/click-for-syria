@@ -82,7 +82,7 @@ function App() {
       {!snapshot ? <p className="popup-section" role="status">Loading your settings…</p> : <>
         {telemetry && !telemetry.firstRunComplete && <section className="popup-section onboarding">
           <h2>Welcome to the pilot</h2>
-          <p>See occasional opportunities to support access to digital services in Syria. Read the evidence, then choose whether to open a report or review an email.</p>
+          <p>On Figma, Slack, and Notion, you can review a reported access problem and ask the company to address it. Other services have reports you can explore here.</p>
           <p className="muted">You control every advocacy message. Notices can be hidden or switched off anytime.</p>
           <label className="toggle-row"><span>Share limited usage data (optional)</span><input type="checkbox" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
           <p className="muted">PostHog receives a random installation ID, supported service, version, interaction and time. No full URLs, names or email text. This helps us understand whether notices are useful.</p>
@@ -97,12 +97,12 @@ function App() {
           <h2>Explore {campaigns.length} services</h2>
           <label className="field-label" htmlFor="campaign-select">Choose a service</label>
           <select id="campaign-select" value={selected.id} onChange={event => { setSelectedId(event.target.value); setShowFeedback(false); setStatus(''); }}>
-            {campaigns.map(item => <option key={item.id} value={item.id}>{item.service}</option>)}
+            {[true, false].map(hasEmail => <optgroup key={String(hasEmail)} label={hasEmail ? "Contact a company" : "Access reports"}>{campaigns.filter(item => !!item.recipient === hasEmail).map(item => <option key={item.id} value={item.id}>{item.service}</option>)}</optgroup>)}
           </select>
           <span className={`access-status status-${selected.status}`}>{statusLabels[selected.status]}</span>
           <h3>{selected.title}</h3>
           <div className="button-stack">
-            <button type="button" className="primary" disabled={busy || !preferences!.enabled} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>View campaign on {selected.service}</button>
+            <button type="button" className="primary" disabled={busy || !preferences!.enabled || serviceState?.hidden} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>View campaign on {selected.service}</button>
             {!preferences!.enabled && <p className="muted">Enable notices above to open an on-page campaign. Evidence reports remain available below.</p>}
             <details className="settings-details" onToggle={event => { if (event.currentTarget.open) void trackLocalEvent(selected.id, 'evidence_opened').catch(() => undefined); }}><summary>Evidence summary</summary><p className="muted">{selected.summary}</p><p className="muted">Checked {selected.checkedAt}. Access can vary by feature and person.</p><a href={selected.reportUrl} onClick={() => { void trackLocalEvent(selected.id, 'report_opened').catch(() => undefined); }} target="_blank" rel="noreferrer">Read current access report</a></details>
             {serviceState?.hidden ? <><p className="muted">Hidden on {selected.service}.</p><button type="button" className="secondary" disabled={busy} onClick={() => { void run(() => restoreService(selected.id), `${selected.service} restored. Use View campaign to open it now.`); }}>Restore {selected.service}</button></> : <button type="button" className="text-button" disabled={busy} onClick={() => { void run(() => updateServiceSettings(selected.id, { hidden: true }), `Hidden on ${selected.service} until you restore it.`); }}>Hide on {selected.service}</button>}
