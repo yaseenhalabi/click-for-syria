@@ -1,3 +1,4 @@
+import { outreachDetails } from './outreach-details.ts';
 import { campaign as figma } from './campaign.ts';
 
 export interface Campaign {
@@ -17,6 +18,7 @@ export interface Campaign {
   reportUrl: string;
   proactive?: boolean;
   noticeText?: string;
+  alertTitle?: string;
   recipient?: { name: string; email: string; reason: string; sourceUrl: string };
   emailSubject?: string;
   emailBody?: string;
@@ -62,7 +64,7 @@ function outreach(entry: Campaign, recipient: NonNullable<Campaign['recipient']>
 }
 
 // Reviewed, attributed summaries. No live API, remote code, or automatic report submission.
-export const campaigns: Campaign[] = [
+const catalog: Campaign[] = [
   { ...figma, status: 'blocked', category: 'Design', evidenceUpdatedAt: '2026-11-26', reportUrl: 'https://unblocksyria.com/en/services/figma' },
   report({
     id: 'chatgpt', service: 'ChatGPT', domains: ['chatgpt.com', 'openai.com'], serviceUrl: 'https://chatgpt.com/', slug: 'chatgpt', status: 'blocked', category: 'AI', evidenceUpdatedAt: '2026-12-03',
@@ -134,14 +136,14 @@ export const campaigns: Campaign[] = [
     limitations: 'The report does not establish fresh-account sign-up or availability of every Zoom product.',
   }),
   report({
-    id: 'replit', service: 'Replit', domains: ['replit.com'], serviceUrl: 'https://replit.com/', slug: 'replit', status: 'partial', category: 'Development', evidenceUpdatedAt: '2026-09-28', proactive: false,
+    id: 'replit', service: 'Replit', domains: ['replit.com'], serviceUrl: 'https://replit.com/', slug: 'replit', status: 'available', category: 'Development', evidenceUpdatedAt: '2026-09-28', proactive: false,
     summary: 'A September 28, 2026 report shows Replit’s agent building a page and an Android-created account working on the web. Web phone verification did not complete.',
-    limitations: 'The source labels Replit available, but its payment checks only opened checkout without completing a purchase. We retain a partial label to reflect those gaps.',
+    limitations: 'The source labels Replit available, but its payment checks only opened checkout without completing a purchase. The email asks about the earlier web verification problem.',
   }),
   report({
     id: 'google-colab', service: 'Google Colab', domains: ['colab.research.google.com'], serviceUrl: 'https://colab.research.google.com/', slug: 'google-colab', status: 'uncertain', category: 'Education', evidenceUpdatedAt: '2026-11-22', proactive: false,
-    summary: 'A November 21, 2026 report shows the signed-in Colab home and notebook list loading. It does not establish successful notebook execution, GPU access, fresh registration, or payment.',
-    limitations: 'The source labels core use working; we use uncertain because the described check is a loaded home screen, not an executed notebook.',
+    summary: 'A November test showed the notebook list loading. A December 2 test from Syria found that selecting a paid plan failed before the payment form appeared.',
+    limitations: 'The checkout failure does not establish its cause or whether every payment method fails.',
   }),
   report({
     id: 'notebooklm', service: 'Gemini Notebook (NotebookLM)', domains: ['notebooklm.google.com'], serviceUrl: 'https://notebooklm.google.com/', slug: 'notebooklm', status: 'partial', category: 'Education', evidenceUpdatedAt: '2026-12-02',
@@ -191,3 +193,20 @@ export const campaigns: Campaign[] = [
     limitations: 'The payment observation is older than the AI-feature check and does not establish whether checkout still fails today or why it failed.',
   }),
 ];
+
+const existingAlerts: Record<string, [string, string]> = {
+  [figma.id]: ['Did you know Figma sign-ups have been reported blocked in Syria?', 'Ask Figma to restore account access for eligible users.'],
+  slack: ['Did you know Slack has been reported blocked in Syria?', 'Ask Slack to review the location block on accounts and workspaces.'],
+  notion: ['Did you know Notion has been reported blocked in Syria?', 'Ask Notion to restore account access for eligible users.'],
+};
+export const campaigns: Campaign[] = catalog.map(entry => {
+  if (entry.recipient) {
+    const [alertTitle, noticeText] = existingAlerts[entry.id];
+    return { ...entry, alertTitle, noticeText };
+  }
+  const detail = outreachDetails[entry.id];
+  if (!detail) throw new Error(`Missing email campaign for ${entry.id}`);
+  const recipient = { name: `${entry.service} team`, email: detail.email, sourceUrl: detail.sourceUrl, reason: detail.reason };
+  const campaign = outreach(entry, recipient, entry.summary, detail.request, detail.cta);
+  return { ...campaign, alertTitle: detail.title, proactive: entry.status === 'blocked' || entry.status === 'partial' };
+});

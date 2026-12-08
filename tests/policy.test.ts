@@ -94,3 +94,26 @@ test('hostname matching honors boundaries rather than substring lookalikes', () 
   assert.equal(findCampaignForHostname('figma.com.attacker.example'), undefined);
   assert.equal(findCampaignForHostname('notfigma.com'), undefined);
 });
+
+test('notice preferences enforce each independent limit after a restart', () => {
+  const initial = createState(now);
+  initial.settings.notices = { dailyLimit: 5, gapMinutes: 5, repeatHours: 72 };
+  const state = structuredClone(initial);
+  assert.equal(decideNotice(state, 'a', now).show, true);
+  assert.equal(decideNotice(state, 'b', now + 60000).reason, 'global_limit');
+  for (let i = 1; i < 5; i++) assert.equal(decideNotice(state, String(i), now + i * 5 * 60000).show, true);
+  assert.equal(decideNotice(state, 'other', now + hour).reason, 'global_limit');
+  assert.equal(decideNotice(state, 'a', now + 48 * hour).reason, 'cooldown');
+  assert.equal(decideNotice(state, 'a', now + 72 * hour).show, true);
+});
+
+test('every catalog entry has an editable email, evidence, and a sourced team address', async () => {
+  const { campaigns } = await import('../src/shared/campaigns.ts');
+  assert.equal(campaigns.length, 25);
+  for (const c of campaigns) {
+    assert.match(c.recipient?.email || '', /^[^@\s]+@[^@\s]+\.[^@\s]+$/);
+    assert.match(c.recipient!.sourceUrl, /^https:/);
+    assert.ok(c.alertTitle && c.noticeText && c.emailSubject && c.emailBody?.includes(c.reportUrl), c.id);
+    if (c.status === 'uncertain' || c.status === 'available') assert.equal(c.proactive, false);
+  }
+});

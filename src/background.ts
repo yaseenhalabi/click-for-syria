@@ -7,6 +7,8 @@ import type { EventName } from './shared/engine-types';
 import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, pruneState, recordEvent, serviceSettings, snapshot } from './shared/policy';
 import type { EngineState } from './shared/policy';
 
+import { readNoticeSettings } from './shared/notice-settings';
+
 const release = chrome.runtime.getManifest().version;
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -77,6 +79,15 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const update = message.update && typeof message.update === 'object' ? message.update as Record<string, unknown> : {};
 
   if (operation === 'settings') {
+    if (update.notices && typeof update.notices === 'object') {
+      const previous = readNoticeSettings(state.settings.notices);
+      const next = readNoticeSettings({ ...previous, ...update.notices });
+      // Preserve when a service was dismissed as its configured interval changes.
+      for (const [id, expires] of Object.entries(state.frequency.dismissedUntil)) {
+        state.frequency.dismissedUntil[id] = expires + (next.repeatHours - previous.repeatHours) * 3600000;
+      }
+      state.settings.notices = next;
+    }
     if (typeof update.enabled === 'boolean' && update.enabled !== state.settings.enabled) {
       state.settings.enabled = update.enabled;
       queueBehavior(telemetry, update.enabled ? 'notices_enabled' : 'notices_disabled', undefined, 'popup');

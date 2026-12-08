@@ -1,5 +1,7 @@
 import type { CountsByRelease, EventCounts, EventName, MeasurementExport, NoticeDecision, PilotSettings, PilotSnapshot, ServiceSettings } from './engine-types.ts';
 
+import { readNoticeSettings, noticeOptions } from './notice-settings.ts';
+
 const dayMs = 24 * 60 * 60 * 1000;
 export const noticePolicy = { serviceCooldownMs: dayMs, globalGapMs: 30 * 60 * 1000, globalDailyLimit: 3 };
 export const engineStorageKey = 'pilot:v2:state';
@@ -30,7 +32,7 @@ export function pruneState(state: EngineState, now: number): void {
   state.documents ||= {};
   for (const [key, document] of Object.entries(state.documents)) if (document.at < now - dayMs) delete state.documents[key];
   state.frequency.reservations = state.frequency.reservations.filter(time => time > now - dayMs && time <= now);
-  for (const [id, last] of Object.entries(state.frequency.lastByCampaign)) if (now - last >= noticePolicy.serviceCooldownMs) delete state.frequency.lastByCampaign[id];
+  for (const [id, last] of Object.entries(state.frequency.lastByCampaign)) if (now - last >= Math.max(...noticeOptions.repeatHours) * 3600000) delete state.frequency.lastByCampaign[id];
   for (const [id, expires] of Object.entries(state.frequency.dismissedUntil)) if (expires <= now) delete state.frequency.dismissedUntil[id];
   const oldestDay = calendarDay(now - 29 * dayMs);
   for (const day of Object.keys(state.measurement.days)) if (day < oldestDay) delete state.measurement.days[day];
@@ -78,11 +80,12 @@ export function decideNotice(state: EngineState, campaignId: string, now: number
     delete state.pendingOpen[campaignId];
     return { show: true, explicit: true };
   }
-  if ((state.frequency.dismissedUntil[campaignId] || 0) > now || (state.frequency.lastByCampaign[campaignId] !== undefined && now - state.frequency.lastByCampaign[campaignId] < noticePolicy.serviceCooldownMs)) {
+  const settings = readNoticeSettings(state.settings.notices);
+  if ((state.frequency.dismissedUntil[campaignId] || 0) > now || (state.frequency.lastByCampaign[campaignId] !== undefined && now - state.frequency.lastByCampaign[campaignId] < settings.repeatHours * 3600000)) {
     return { show: false, explicit: false, reason: 'cooldown' };
   }
   const recent = state.frequency.reservations;
-  if (recent.length >= noticePolicy.globalDailyLimit || (recent.length && now - Math.max(...recent) < noticePolicy.globalGapMs)) {
+  if (recent.length >= settings.dailyLimit || (recent.length && now - Math.max(...recent) < settings.gapMinutes * 60000)) {
     return { show: false, explicit: false, reason: 'global_limit' };
   }
   // Reserve before replying so concurrent tabs cannot all claim the same attention slot.
@@ -93,5 +96,5 @@ export function decideNotice(state: EngineState, campaignId: string, now: number
 }
 export function dismissCampaign(state: EngineState, id: string, now: number): void {
   state.services[id] = { ...serviceSettings(state, id), minimized: true };
-  state.frequency.dismissedUntil[id] = now + noticePolicy.serviceCooldownMs;
+  state.frequency.dismissedUntil[id] = now + readNoticeSettings(state.settings.notices).repeatHours * 3600000;
 }

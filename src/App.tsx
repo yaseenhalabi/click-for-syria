@@ -7,6 +7,14 @@ import FeedbackForm from './FeedbackForm';
 import './FeedbackForm.css';
 import './App.css';
 
+import { defaultNotices, noticeOptions, readNoticeSettings } from './shared/notice-settings';
+import type { NoticeSettings } from './shared/notice-settings';
+const frequencyFields: { key: keyof NoticeSettings; label: string; unit: string }[] = [
+  { key: 'dailyLimit', label: 'Maximum notices per 24 hours', unit: '' },
+  { key: 'gapMinutes', label: 'Time between notices', unit: 'minutes' },
+  { key: 'repeatHours', label: 'Time before repeating a service', unit: 'hours' },
+];
+
 const statusLabels = { blocked: 'Reported blocked', partial: 'Partially available', uncertain: 'Access uncertain', available: 'Reported available' };
 const sum = (counts: EventCounts, names: (keyof EventCounts)[]) => names.reduce((total, name) => total + (counts[name] || 0), 0);
 
@@ -74,6 +82,7 @@ function App() {
   }
 
   const preferences = snapshot?.settings;
+  const noticeSettings = readNoticeSettings(preferences?.notices);
   const serviceState = snapshot?.services[selected.id];
   return (
     <main className="popup">
@@ -82,7 +91,7 @@ function App() {
       {!snapshot ? <p className="popup-section" role="status">Loading your settings…</p> : <>
         {telemetry && !telemetry.firstRunComplete && <section className="popup-section onboarding">
           <h2>Advocate as you browse</h2>
-          <p>On Figma, Slack, and Notion, you can review a reported access problem and ask the company to address it. Other services have reports you can explore here.</p>
+          <p>See reported access issues as you browse. Choose any of the 25 services to review the evidence and email the company.</p>
           <p className="muted">You control every advocacy message. Notices can be hidden or switched off anytime.</p>
           <label className="toggle-row"><span>Share limited usage data (optional)</span><input type="checkbox" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
           <p className="muted">PostHog receives a random installation ID, supported service, version, interaction and time. No full URLs, names or email text. This helps us understand whether notices are useful.</p>
@@ -93,12 +102,12 @@ function App() {
           <h2>Choose where to act</h2>
           <label className="field-label" htmlFor="campaign-select">Service</label>
           <select ref={campaignSelect} id="campaign-select" value={selected.id} onChange={event => { setSelectedId(event.target.value); setShowFeedback(false); setStatus(''); }}>
-            {[true, false].map(hasEmail => <optgroup key={String(hasEmail)} label={hasEmail ? "Contact a company" : "Access reports"}>{campaigns.filter(item => !!item.recipient === hasEmail).map(item => <option key={item.id} value={item.id}>{item.service}</option>)}</optgroup>)}
+            {campaigns.map(item => <option key={item.id} value={item.id}>{item.service}</option>)}
           </select>
           <span className={`access-status status-${selected.status}`}>{statusLabels[selected.status]}</span>
           <h3>{selected.title}</h3><p className="muted">{selected.noticeText || selected.summary}</p>
           <div className="button-stack">
-            <button type="button" className="primary" disabled={busy || !preferences!.enabled || serviceState?.hidden} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>{selected.recipient ? 'Review email' : 'Review report'} on {selected.service}</button>
+            <button type="button" className="primary" disabled={busy || !preferences!.enabled || serviceState?.hidden} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>Email {selected.service}</button>
             {!preferences!.enabled && <p className="muted">Enable notices in Settings and feedback to open an on-page campaign. Evidence reports remain available below.</p>}
             <details className="settings-details" onToggle={event => { if (event.currentTarget.open) void trackLocalEvent(selected.id, 'evidence_opened').catch(() => undefined); }}><summary>Evidence summary</summary><p className="muted">{selected.summary}</p><p className="muted">Checked {selected.checkedAt}. Access can vary by feature and person.</p><a href={selected.reportUrl} onClick={() => { void trackLocalEvent(selected.id, 'report_opened').catch(() => undefined); }} target="_blank" rel="noreferrer">Read current access report</a></details>
             {serviceState?.hidden ? <><p className="muted">Hidden on {selected.service}.</p><button type="button" className="secondary" disabled={busy} onClick={() => { void run(() => restoreService(selected.id), `${selected.service} restored. Use View campaign to open it now.`); }}>Restore {selected.service}</button></> : <button type="button" className="text-button" disabled={busy} onClick={() => { void run(() => updateServiceSettings(selected.id, { hidden: true }), `Hidden on ${selected.service} until you restore it.`); }}>Hide on {selected.service}</button>}
@@ -107,7 +116,15 @@ function App() {
         <details className="popup-options"><summary>Settings and feedback</summary>
         <section className="popup-section">
           <label className="toggle-row"><span>Campaign notices enabled</span><input type="checkbox" checked={preferences!.enabled} disabled={busy} onChange={event => { void run(() => updatePilotSettings({ enabled: event.target.checked })); }} /></label>
-          <p className="muted">Quiet opportunities on services you visit. At most 3 notices a day, 30 minutes apart, and once per service in 24 hours.</p>
+          <fieldset className="notice-frequency"><legend>Notice frequency</legend>
+            {frequencyFields.map(({ key, label, unit }) => <label key={key}>{label}
+              <select value={noticeSettings[key]} disabled={busy} onChange={event => {
+                const value = Number(event.target.value);
+                void run(() => updatePilotSettings({ notices: { ...noticeSettings, [key]: value } }), 'Notice frequency saved.');
+              }}>{noticeOptions[key].map(value => <option key={value} value={value}>{value === 0 ? 'No minimum' : `${value} ${value === 1 ? unit.replace(/s$/, '') : unit}`.trim()}</option>)}</select>
+            </label>)}
+            <button className="text-button" type="button" disabled={busy} onClick={() => { void run(() => updatePilotSettings({ notices: defaultNotices }), 'Default frequency restored.'); }}>Restore default frequency</button>
+          </fieldset>
         </section>
         <details className="popup-section settings-details">
           <summary>Your email signature</summary>

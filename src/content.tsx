@@ -7,6 +7,7 @@ import type { EventName } from './shared/engine';
 import type { ProductErrorCode } from './shared/telemetry-types';
 import { readPreferences, usePreferences } from './shared/pilot';
 import type { Preferences } from './shared/pilot';
+import miniLogo from './assets/click_for_syria_mini_logo.png?inline';
 import styles from './pilot.css?inline';
 import FeedbackForm from './FeedbackForm';
 import type { FeedbackSource } from './FeedbackForm';
@@ -260,22 +261,21 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   if (!admitted && engineError && preferences.enabled && !preferences.hidden) return <aside className="cfs-notice" aria-label="Click for Syria"><p className="cfs-error" role="alert">{engineError}</p><button className="cfs-primary" onClick={() => { void retryAdmission(); }}>Try again</button><button className="cfs-link-button cfs-hide-link" onClick={() => setEngineError('')}>Dismiss</button></aside>;
   if (!admitted || !preferences.enabled || preferences.hidden) return null;
 
-  if (preferences.minimized && view === 'notice') {
-    return <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign}><span className="cfs-dot" aria-hidden="true" />Click for Syria</button><button className="cfs-link-button" onClick={() => openFeedback('dismiss')}>Feedback</button><button className="cfs-dismiss" onClick={hide} aria-label={`Hide campaign on ${campaign.service}`} title={`Hide on ${campaign.service}`}>×</button>{error && <p className="cfs-error" role="alert">{error}</p>}</aside>;
-  }
-
   if (view === 'notice') {
-    return <aside className="cfs-notice" aria-label="Click for Syria campaign notice">
-      <div className="cfs-brand-row"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
-      <h2>Access to {campaign.service} in Syria</h2><p>{campaign.noticeText || campaign.summary}</p>
-      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>{canEmail ? 'Review email' : 'View access report'}</button>
-      <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
-      {error && <p className="cfs-error" role="alert">{error}</p>}
-    </aside>;
+    return <>
+      {!preferences.minimized && <aside className="cfs-notice cfs-above-logo" aria-label="Click for Syria campaign notice">
+        <div className="cfs-brand-row"><span className="cfs-brand">Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
+        <h2>{campaign.alertTitle}</h2><p>{campaign.noticeText}</p>
+        <button className="cfs-primary" onClick={openCampaign}>Email {campaign.service}</button>
+        <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
+        {error && <p className="cfs-error" role="alert">{error}</p>}
+      </aside>}
+      <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign} aria-label={`Open Click for Syria for ${campaign.service}`} title={`Email ${campaign.service}`}><img src={miniLogo} alt="" /></button>{preferences.minimized && error && <p className="cfs-error" role="alert">{error}</p>}</aside>
+    </>;
   }
 
   return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
-    <header className="cfs-panel-header"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
+    <header className="cfs-panel-header"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
     <div className="cfs-panel-body">
       {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : <>
         <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{canEmail ? `Email ${campaign.service} about access` : campaign.title}</h2>
