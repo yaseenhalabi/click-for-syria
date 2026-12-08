@@ -30,4 +30,6 @@ Test a fresh install and an upgrade from the preceding pilot. Open a supported s
 
 Check that analytics stay off on first use and that withdrawal clears queued analytics. Verify passive browsing generates no remote event. Inspect both a consented action and an explicitly submitted feedback request with a controlled receiver. Confirm that the bundled privacy notice opens and that its hosted copy can be read without signing in.
 
+Use [the current measurement contract](MEASUREMENT.md) and [saved dashboard queries](posthog-dashboard.sql) for analytics verification. Ordinary version bumps need no query edits. Confirm the action payload uses the installed manifest version and preserves consent metadata. Live synthetic action tests must use a separate PostHog project: the minimized action payload does not include the QA environment label. Do not restore the archived 1.3.0 pilot dashboard provisioning or its `environment = 'pilot'` action filter.
+
 Keep the previous ZIP and checksum for comparison. For an urgent issue with the published version, pause beta distribution and use the Chrome Web Store dashboard to manage the affected release.

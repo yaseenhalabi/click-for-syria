@@ -1,57 +1,64 @@
-# Pilot measurement
+# Measurement
 
-Version 1.3.0 uses PostHog Cloud FREE for optional behavioral events and deliberately submitted feedback. The website has no behavioral tracking or visit-to-install funnel. Its retired `/api/track` returns 410; `/api/feedback` only forwards explicit validated feedback. No custom analytics database is used.
+This is the current extension measurement contract, verified against release 1.4.7 and the live PostHog dashboard on December 8, 2026. It supersedes the broader 1.3.0 pilot plan. Optional local counts are separate from remote usage sharing.
 
-## Account and event contract
+## Remote event contract
 
-Project 789561 is in US Cloud. On December 4, the actual billing UI showed the capped free plan, no credit card, 1 million analytics events and 1,500 survey responses per monthly cycle. Paid add-ons and trials were unavailable without upgrading. Autocapture, heatmaps, web vitals and session replay were disabled during onboarding. Discard client IP data is enabled; each payload also disables GeoIP enrichment and person-profile processing. The extension includes no website analytics SDK.
+Usage sharing starts off. After explicit consent to the current notice, the extension sends only two behavioral events:
 
-Behavioral consent starts false, even if a prior version kept local counts. After consent, `installation_recorded` means a newly consented pseudonymous installation identity, not a download or unique person. `first_run_completed` records onboarding for that identity. No pre-consent browsing is backfilled. Turning sharing off clears unsent behavioral events and the installation ID; later consent creates a new identity and may overcount physical installations.
-
-Each event has a stable UUID, random installation ID, event timestamp, extension/catalog version, service/campaign ID and campaign evidence version where relevant, source, and `environment=pilot|qa`. Only supported-service encounters and explicit extension interactions are included. No full URLs, unrelated browsing, page content, names or email text are behavioral properties. Error events use a fixed code allowlist rather than raw error messages or stacks.
-
-## What a count means
-
-| Counter | Definition |
+| Event | Meaning |
 | --- | --- |
-| eligible_visit | A supported-service document became visible while counting was enabled; once per document, not every SPA route |
-| notice_impression | A notice or minimized launcher was rendered in a visible document; deduplicated per document |
-| suppressed_disabled / hidden | An opportunity was suppressed by a user control |
-| suppressed_cooldown / global_limit | An automatic notice was suppressed by frequency policy |
-| suppressed_inactive | A catalog-only service does not show passive notices |
-| campaign_opened | Details were opened explicitly, including toolbar opening |
-| email_previewed | The full email preview was requested |
-| draft_launch_requested | Gmail opening was attempted, including blocked windows; not proof of loading or sending |
-| message_copy_requested / report_link_copy_requested | A clipboard action was attempted |
-| message_copied / report_link_copied | The clipboard call succeeded |
-| report_opened | A report link action was requested; not proof of page load or report submission |
-| dismissed | The participant minimized, closed, or hid a campaign |
-| feedback_opened | The feedback form was opened; not proof of feedback submission |
-| repeat_visits / repeat_impressions / repeat_engagements | An additional corresponding visit, impression, or campaign opening for the same service within retained local history, including across release versions |
+| `draft_launch_requested` | The user requested a draft handoff. It does not prove the draft loaded or an email was sent. |
+| `message_copied` | The clipboard operation succeeded. It does not prove an email was sent. |
 
-Every event belongs to a campaign ID and extension version. Repeat counters are subsets of totals, not additional totals to sum. Actions can be initiated directly from the toolbar without an earlier automatic notice; a campaign opening therefore does not prove passive exposure. These are device-local events, not unique people.
+The action payload contains a random installation ID, stable event UUID, timestamp, installed manifest version, consent notice version and consent timestamp. GeoIP enrichment and person-profile processing are disabled. Action properties omit company, campaign, source, environment, URL, page content, name, signature and email text. The transport identifies its library as `click-for-syria`.
 
-## Remote delivery and saved feedback
+Passive visits, impressions, dismissals, suppression, onboarding, errors and report-link actions are not remote behavioral events in the current implementation. Older events remain historical data. Do not use them as denominators for current actions or re-enable collection to populate an old dashboard.
 
-The MV3 worker serializes state changes. It persists a maximum 200 pending events/submissions, with a seven-day expiry; older behavioral events are evicted first when full. A queue containing only feedback rejects another submission rather than silently dropping it. Batches contain at most 20 events. Event and request IDs survive worker/browser restarts and retries. A persisted alarm is armed before fetch; transient/network/quota failures back off, respecting Retry-After. Per-event results handle partial acceptance. No cookies are sent.
+Consent and the installation ID survive ordinary upgrades. A changed consent notice requires renewed consent. Withdrawal clears queued behavioral events and the active installation ID; later consent creates a new ID. Received data is not recalled by withdrawal. An installation ID is not a verified person or an installation census.
 
-Opt-out aborts an in-flight request and clears queued behavioral events. Already accepted or in-flight network data cannot be recalled. Feedback is independently authorized by Send feedback, so its queue remains after behavioral opt-out. Feedback uses a per-submission pseudonym and stable submission UUID, four canonical question UUIDs, source/service/release metadata and explicit natural/guided/internal-QA context. It does not require the usage ID. Accepted means capture acknowledged the event, not proof of persistence; query and survey-response readback establish release acceptance. Queued means local retry pending, and errors preserve copyable answers. Local delivery receipts expire after 30 days.
+Explicit feedback uses a separate submission ID and authorization. Its `survey sent` event carries the approved survey ID, answers, source/context and release metadata; it does not require the usage-sharing installation ID. Feedback may include voluntarily supplied text, so response views remain private. Website feedback is also separate from extension action metrics.
 
-Additional remote events include evidence_opened, notice_minimized, service_muted/service_restored, notices_enabled/notices_disabled, and product_error. Remote repeats are computed from repeated ordinary events per installation/service; local repeat counters are subsets of local totals. A notice counts only after rendering while the document is visible. A toolbar campaign can be opened without prior passive exposure, so funnel drop-off and direct actions are separate.
+The worker persists bounded queues with retries and a seven-day expiry. An HTTP acknowledgment alone does not establish queryable persistence. Verify received events in PostHog. Missing activity can mean no consent, no action, offline use, delivery failure or expired queued data.
 
-## Local data and retention
+## Current dashboard
 
-Local counts remain separately opt-in, with voluntary JSON export and reset. Exports contain version, coarse observation dates, measuredDays, and service/release/event count maps. No installation ID, precise timestamps, names, full URLs or email text is exported. Signatures and operational tab/document/frequency state are excluded. Counts include the latest 30 calendar days; pruning happens on the next engine operation. Missing days are unknown. Clear counts and local opt-out affect only local counts, not remote records.
+[Click for Syria | Consented actions and feedback](https://us.posthog.com/project/789561/dashboard/2454946), project 789561, US Cloud.
 
-The verified free plan advertises one-year remote data retention. There is no implemented automatic January deletion job. Research notes have a separate January 3 review/deletion deadline. Do not promise automatic remote deletion or that switching off sharing removes received records. Participant requests can be handled through the support address with sufficient identifying reference; anonymous behavioral IDs cannot reliably be mapped to a person who has reset or removed the extension.
+The five saved SQL definitions are in [posthog-dashboard.sql](posthog-dashboard.sql). They use rolling 30-day windows in SQL; dashboard date overrides are not used by these definitions.
 
-## Private views and interpretation
+| Saved insight | Contents |
+| --- | --- |
+| `66axLY9w` | Draft requests, successful copies, and distinct consenting installations taking an action |
+| `V1p6bYGE` | Actions by installed version and latest received timestamp |
+| `g3rzuDsm` | Installations with multiple actions or actions on multiple UTC dates |
+| `x84IUmuo` | Non-QA explicit feedback submission count |
+| `h2fuodQr` | Private non-QA feedback responses, latest 100 |
 
-Dashboard: https://us.posthog.com/project/789561/dashboard/2454946
-Survey responses: https://us.posthog.com/project/789561/surveys/01a2401e-6acf-0000-7701-72aca99fee54
+The obsolete dismissal/suppression (`NcQrldM2`), notice-to-draft funnel (`B2Rlr6Lq`) and onboarding (`vAlgMIov`) tiles were removed. Their saved insights and historical events were not deleted. The former service/release and repeat-exposure insights now measure consented actions only.
 
-Seven outcome views cover consented onboarding, exposure-to-action, service/version, repeat encounters and mute behavior, errors, and feedback. Pilot filters exclude environment=qa and internal-QA feedback. QA readback is a separate verification query. An eighth private response table shows submitted text and references, with QA rows explicitly labeled. Use it when the provider survey detail page incorrectly renders an unnamed draft; the survey list and responses API have been verified. No participant results exist until actual invited use occurs.
+Action queries require the two supported event names, the extension library marker, and consent metadata. They do not require `environment = 'pilot'`, because current action payloads omit it. Explicit QA markers are excluded. Feedback queries use the survey ID rather than the dated catalog version. Neither set restricts extension release or consent-version values, so ordinary future releases appear automatically with the same schema.
 
-Maintain invitation/install attempt, assistance, version, consent choice and approximate observation interval outside the analytics system, with explicit participant consent. Natural browsing precedes directed tasks. Usage events do not automatically distinguish research phases; the feedback context and session notes do. Unconsented users and failed installs are absent from analytics denominators.
+Use a separate PostHog project for live synthetic action tests. `VITE_TELEMETRY_ENVIRONMENT=qa` marks feedback, but does not add an environment property to the minimized action payload. Prefer intercepted network tests for routine releases. Unmarked synthetic actions cannot be distinguished by these queries.
 
-Within a known consented observation interval, distinguish no supported-service encounter, suppressed opportunities, visible notices without engagement, and actions. Days without observed events may reflect offline or disabled extension use, eviction or expiry, not zero activity. Report raw counts and denominators for the small convenience sample, separately for assisted and natural use. Draft opening is an attempt, a successful clipboard operation is a copy, and neither is a send. Voluntary self-reported sends, actual recipient replies, and independently verified changes in access are separate outcomes.
+Default Product analytics overview cards depend on page/screen and session tracking that this extension does not send. Use this dashboard for extension measurement. It cannot measure all installed users, browsing activity, email delivery, recipient replies or restored service access.
+
+## Verification and future releases
+
+After saving, reloading and refreshing the live dashboard on December 8, 2026:
+
+- The release tile showed one draft request from 1.4.7, received at `2026-12-08T23:39:22.844000Z`, and one from 1.4.4.
+- The action total was two draft requests, zero successful copies and one participating installation. Version-level installation counts overlap and must not be summed.
+- Repeat use showed one installation with multiple actions and zero with actions on multiple UTC dates.
+- Feedback count was zero after excluding QA. This is an empty participant-feedback result, not a connection failure.
+- All five queries ran successfully, and only the five current tiles remained after reloading. No synthetic events were sent for this repair.
+
+For each release, keep the configured PostHog host, ingestion key and survey ID in the private build environment. The worker reads the release from `chrome.runtime.getManifest().version`; no per-release dashboard edit is needed. Keep the action event names, library marker and consent metadata stable. If their schema or the feedback survey changes, update these definitions together with the consent/measurement review.
+
+Run the existing consent and packaged-privacy tests against the delivered runtime. Verify opt-out, no passive events, successful copy versus requested handoff, and dynamic version metadata with an intercepted receiver. For a live connection check, read back an authorized real action or use a separate QA project. Do not pollute production with unlabeled fixtures. Do not rerun the archived pilot `qa/posthog-admin.mjs` provisioning unchanged: it would restore obsolete filters and charts.
+
+## Local counts and interpretation
+
+Local counting remains separately opt-in, with voluntary JSON export and reset. It can include richer service/release/event counters that are not sent to PostHog. Missing days are unknown; local counts are not remote analytics denominators.
+
+Use raw counts for the small consenting sample. Keep consented research-session notes, voluntary reports of sends, recipient replies and independently verified access changes separate. Do not infer those outcomes from a draft request or successful copy.
