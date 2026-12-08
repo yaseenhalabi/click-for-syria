@@ -12,6 +12,15 @@ dist/.vite/
 dist-ssr
 *.local
 
+# Private build configuration and local installation artifacts
+.env
+.env.*
+!.env.example
+/dist-backup-*/
+/migration-backup-*/
+/releases/
+/test-results/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

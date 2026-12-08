@@ -385,3 +385,11 @@ The account UI confirms the capped free plan with no card, 1M events and 1,500 s
 ## December 8, 2026: 1.4.2 local package
 
 Combined the toolbar redesign from extension-1.3.1 with the corner-launcher fix from extension-1.4.1. The earlier downloads still contained the dropdown menu because they were built from the older toolbar source. This separate source snapshot preserves both working directories. The toolbar now opens to company search, with Home, Settings, and Feedback navigation and editable email drafts.
+
+## December 8, 2026: keep the installed folder as the working checkout
+
+The installed Downloads folder is now the `beta` checkout, based on `f3fcbe46358f09a1677e5dfa455f14f23f530737`. Its name stays `click-for-syria-1.4.0` even though the extension is 1.4.4. Chrome Profile 10 already points to its `dist/`, so keeping that path lets Faris build here and reload the existing extension. Source and runtime stay in the same commit; release ZIPs are optional outputs inside the ignored `releases/` directory.
+
+The prior installed build and metadata were copied into a local migration backup before replacement. Existing backups and the older source folder, including its uncommitted work, were preserved. The private pilot environment was copied into ignored `.env.local`. GitHub had no beta branch, and its main commit was already an ancestor of the tested commit. The origin remote points directly to the shared GitHub repository; publishing beta uses a normal push.
+
+The in-place build reproduces all 13 committed runtime files byte for byte. Lint, 25 unit and worker tests, the packaged privacy harness, and both browser harnesses passed with external browser requests intercepted. The toolbar harness now saves its screenshot inside ignored `test-results/` and waits for persisted consent before asserting checkbox state. No application source or runtime changed during this migration. Future work belongs in this checkout, with Chrome Reload and a refresh of already-open supported tabs after a build.
