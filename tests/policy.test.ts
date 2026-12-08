@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent } from '../src/shared/policy.ts';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent, snoozeCampaign, isServiceHidden } from '../src/shared/policy.ts';
 import { findCampaignForHostname } from '../src/shared/matching.ts';
 
 const now = Date.parse('2026-12-04T18:00:00Z');
@@ -116,4 +116,31 @@ test('every catalog entry has an editable email, evidence, and a sourced team ad
     assert.ok(c.alertTitle && c.noticeText && c.emailSubject && c.emailBody?.includes(c.reportUrl), c.id);
     if (c.status === 'uncertain' || c.status === 'available') assert.equal(c.proactive, false);
   }
+});
+
+
+test('no maximum permits more than 25 notices while other timing limits remain independent', () => {
+  const state = createState(now);
+  state.settings.notices = { dailyLimit: 0, gapMinutes: 0, repeatHours: 0 };
+  for (let i = 0; i < 40; i++) assert.equal(decideNotice(state, 'figma', now + i).show, true);
+  state.settings.notices.gapMinutes = 5;
+  assert.equal(decideNotice(state, 'paypal', now + 1000).reason, 'global_limit');
+  state.settings.notices.gapMinutes = 0;
+  state.settings.notices.repeatHours = 1;
+  assert.equal(decideNotice(state, 'figma', now + 1000).reason, 'cooldown');
+  assert.equal(decideNotice(state, 'paypal', now + 1000).show, true);
+});
+
+test('24-hour service hiding persists and expires independently of reminder frequency', () => {
+  const state = createState(now);
+  snoozeCampaign(state, 'figma', now);
+  const restored = JSON.parse(JSON.stringify(state));
+  restored.settings.notices = { dailyLimit: 0, gapMinutes: 0, repeatHours: 0 };
+  assert.equal(isServiceHidden(restored.services.figma, now + 24 * hour - 1), true);
+  assert.equal(decideNotice(restored, 'figma', now + 23 * hour).reason, 'hidden');
+  assert.equal(decideNotice(restored, 'paypal', now + 23 * hour).show, true);
+  assert.equal(decideNotice(restored, 'figma', now + 24 * hour).show, true);
+  assert.equal(restored.services.figma.hiddenUntil, undefined);
+  restored.services.figma.hidden = true;
+  assert.equal(decideNotice(restored, 'figma', now + 48 * hour).reason, 'hidden');
 });

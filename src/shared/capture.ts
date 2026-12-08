@@ -1,3 +1,4 @@
+import { analyticsNoticeVersion } from './telemetry-types.ts';
 import type { FeedbackResult, TelemetryStatus } from './telemetry-types.ts';
 export const telemetryStorageKey = 'pilot:v3:telemetry';
 export const queueLimit = 200;
@@ -17,6 +18,7 @@ export interface FeedbackReceipt extends FeedbackResult {
 }
 export interface TelemetryState {
   version: 1; consent: boolean; firstRunComplete: boolean; installId?: string;
+  consentVersion?: string; consentAt?: string; lastAnalyticsReference?: string;
   queue: QueuedEvent[]; feedback: Record<string, FeedbackReceipt>;
   lastDelivery: TelemetryStatus['lastDelivery']; lastDeliveryAt?: string; errorCode?: string;
   promptLastAt?: number;
@@ -31,6 +33,48 @@ export function uuidV7(now = Date.now()): string {
   const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+const isAction = (event: string) => event === 'draft_launch_requested' || event === 'message_copied';
+
+export function setAnalyticsConsent(state: TelemetryState, enabled: boolean, now: number) {
+  if (enabled && state.consent && state.consentVersion === analyticsNoticeVersion && state.installId && state.consentAt) return;
+  state.queue = state.queue.filter(item => item.kind === 'feedback');
+  state.consent = enabled;
+  state.consentVersion = analyticsNoticeVersion;
+  if (enabled) {
+    delete state.lastAnalyticsReference;
+    state.installId = crypto.randomUUID();
+    state.consentAt = new Date(now).toISOString();
+  } else {
+    if (state.installId) state.lastAnalyticsReference = state.installId;
+    delete state.installId;
+    delete state.consentAt;
+  }
+}
+
+export function queueAnalyticsAction(state: TelemetryState, event: string, release: string, now: number) {
+  if (!isAction(event) || !state.consent || state.consentVersion !== analyticsNoticeVersion || !state.installId || !state.consentAt) return;
+  enqueue(state, { event, uuid: uuidV7(now), distinct_id: state.installId, timestamp: new Date(now).toISOString(),
+    options: { process_person_profile: false }, properties: { extension_version: release, consent_version: analyticsNoticeVersion,
+      consent_at: state.consentAt, $geoip_disable: true } }, 'behavior', now);
+}
+
+// Older versions consented to different collection and may have site-attributed requests pending retry.
+export function enforceAnalyticsPolicy(state: TelemetryState) {
+  if (state.consentVersion !== analyticsNoticeVersion || (state.consent && (!state.installId || !state.consentAt))) {
+    if (state.consent) state.firstRunComplete = false;
+    setAnalyticsConsent(state, false, Date.now());
+  }
+  state.queue = state.queue.filter(item => {
+    if (item.kind === 'feedback') return item.event.event === 'survey sent' && Boolean(item.submissionId);
+    const { event } = item;
+    if (!state.consent || !isAction(event.event) || event.distinct_id !== state.installId) return false;
+    const props = event.properties;
+    return props.consent_version === analyticsNoticeVersion && props.consent_at === state.consentAt &&
+      typeof props.extension_version === 'string' && props.$geoip_disable === true &&
+      Object.keys(props).every(key => ['extension_version', 'consent_version', 'consent_at', '$geoip_disable'].includes(key));
+  });
+}
+
 export function pruneTelemetry(state: TelemetryState, now: number) {
   state.queue = state.queue.filter(item => {
     if (item.queuedAt > now - queueTtl) return true;
@@ -65,10 +109,11 @@ export function queueFeedback(state: TelemetryState, event: CaptureEvent, submis
   return receipt;
 }
 export function prepareBatch(state: TelemetryState, now: number): QueuedEvent[] {
+  enforceAnalyticsPolicy(state);
   pruneTelemetry(state, now);
   const first = state.queue.find(item => item.nextAttemptAt <= now);
   if (!first) return [];
-  const items = first.requestId ? state.queue.filter(item => item.requestId === first.requestId && item.nextAttemptAt <= now) : state.queue.filter(item => !item.requestId && item.nextAttemptAt <= now).slice(0, 20);
+  const items = first.requestId ? state.queue.filter(item => item.kind === first.kind && item.requestId === first.requestId && item.nextAttemptAt <= now) : state.queue.filter(item => item.kind === first.kind && !item.requestId && item.nextAttemptAt <= now).slice(0, 20);
   const requestId = first.requestId || uuidV7(now);
   for (const item of items) {
     item.requestId = requestId;

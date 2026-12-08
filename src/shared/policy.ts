@@ -28,8 +28,15 @@ export function createState(now: number): EngineState {
 export function serviceSettings(state: EngineState, id: string): ServiceSettings {
   return state.services[id] || { hidden: false, minimized: false };
 }
+export function isServiceHidden(service: ServiceSettings | undefined, now: number): boolean {
+  return service?.hidden === true || (service?.hiddenUntil || 0) > now;
+}
+export function snoozeCampaign(state: EngineState, id: string, now: number): void {
+  state.services[id] = { ...serviceSettings(state, id), hidden: false, hiddenUntil: now + dayMs };
+}
 export function pruneState(state: EngineState, now: number): void {
   state.documents ||= {};
+  for (const service of Object.values(state.services)) if (service.hiddenUntil !== undefined && service.hiddenUntil <= now) delete service.hiddenUntil;
   for (const [key, document] of Object.entries(state.documents)) if (document.at < now - dayMs) delete state.documents[key];
   state.frequency.reservations = state.frequency.reservations.filter(time => time > now - dayMs && time <= now);
   for (const [id, last] of Object.entries(state.frequency.lastByCampaign)) if (now - last >= Math.max(...noticeOptions.repeatHours) * 3600000) delete state.frequency.lastByCampaign[id];
@@ -75,7 +82,7 @@ export function recordEvent(state: EngineState, campaignId: string, event: Event
 export function decideNotice(state: EngineState, campaignId: string, now: number): NoticeDecision {
   pruneState(state, now);
   if (!state.settings.enabled) return { show: false, explicit: false, reason: 'disabled' };
-  if (serviceSettings(state, campaignId).hidden) return { show: false, explicit: false, reason: 'hidden' };
+  if (isServiceHidden(serviceSettings(state, campaignId), now)) return { show: false, explicit: false, reason: 'hidden' };
   if ((state.pendingOpen[campaignId] || 0) > now) {
     delete state.pendingOpen[campaignId];
     return { show: true, explicit: true };
@@ -85,7 +92,7 @@ export function decideNotice(state: EngineState, campaignId: string, now: number
     return { show: false, explicit: false, reason: 'cooldown' };
   }
   const recent = state.frequency.reservations;
-  if (recent.length >= settings.dailyLimit || (recent.length && now - Math.max(...recent) < settings.gapMinutes * 60000)) {
+  if ((settings.dailyLimit > 0 && recent.length >= settings.dailyLimit) || (recent.length && now - Math.max(...recent) < settings.gapMinutes * 60000)) {
     return { show: false, explicit: false, reason: 'global_limit' };
   }
   // Reserve before replying so concurrent tabs cannot all claim the same attention slot.

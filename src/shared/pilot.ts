@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { campaigns } from './campaigns';
 import { dismissNotice, getPilotSnapshot, updatePilotSettings, updateServiceSettings } from './engine';
-import { engineStorageKey } from './policy';
+import { engineStorageKey, isServiceHidden } from './policy';
 
 export const pilotSiteUrl = (import.meta.env.VITE_PILOT_SITE_URL as string | undefined)?.replace(/\/$/, '') || 'https://www.clickforsyria.com';
 export const feedbackUrl = `${pilotSiteUrl}/#feedback`;
-export interface Preferences { enabled: boolean; name: string; hidden: boolean; minimized: boolean; measurementEnabled: boolean }
+export interface Preferences { enabled: boolean; name: string; hidden: boolean; hiddenUntil?: number; minimized: boolean; measurementEnabled: boolean }
 export const defaultPreferences: Preferences = { enabled: true, name: '', hidden: false, minimized: false, measurementEnabled: false };
 
 export async function readPreferences(campaignId: string = campaigns[0].id): Promise<Preferences> {
   const state = await getPilotSnapshot();
-  return { ...state.settings, ...(state.services[campaignId] || { hidden: false, minimized: false }) };
+  const service = state.services[campaignId] || { hidden: false, minimized: false };
+  return { ...state.settings, ...service, hidden: isServiceHidden(service, Date.now()) };
 }
 
 export function usePreferences(initial: Preferences = defaultPreferences, campaignId: string = campaigns[0].id) {
@@ -18,9 +19,13 @@ export function usePreferences(initial: Preferences = defaultPreferences, campai
   const [error, setError] = useState('');
   useEffect(() => {
     let mounted = true;
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       readPreferences(campaignId).then(value => {
-        if (mounted) setPreferences(value);
+        if (!mounted) return;
+        setPreferences(value);
+        clearTimeout(expiryTimer);
+        if (value.hiddenUntil && value.hiddenUntil > Date.now()) expiryTimer = setTimeout(refresh, value.hiddenUntil - Date.now());
       }).catch(() => {
         if (mounted) setError('Settings could not be loaded. Reload this page and try again.');
       });
@@ -30,7 +35,8 @@ export function usePreferences(initial: Preferences = defaultPreferences, campai
     };
     chrome.storage.onChanged.addListener(onChanged);
     refresh();
-    return () => { mounted = false; chrome.storage.onChanged.removeListener(onChanged); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => { mounted = false; clearTimeout(expiryTimer); document.removeEventListener('visibilitychange', refresh); chrome.storage.onChanged.removeListener(onChanged); };
   }, [campaignId]);
 
   async function updatePreferences(update: Partial<Preferences>) {

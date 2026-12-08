@@ -1,9 +1,9 @@
 import schema from './shared/feedback-schema.json';
 import { campaigns } from './shared/campaigns';
-import { applyDelivery, captureRequest, classifyResponse, createTelemetry, enqueue, prepareBatch, pruneTelemetry, queueFeedback, telemetryStorageKey, uuidV7 } from './shared/capture';
+import { applyDelivery, captureRequest, classifyResponse, createTelemetry, enforceAnalyticsPolicy, queueAnalyticsAction, setAnalyticsConsent, prepareBatch, pruneTelemetry, queueFeedback, telemetryStorageKey, uuidV7 } from './shared/capture';
 import type { TelemetryState } from './shared/capture';
 import type { FeedbackInput, FeedbackResult, TelemetryStatus } from './shared/telemetry-types';
-import { errorCodes } from './shared/telemetry-types';
+import { analyticsNoticeVersion } from './shared/telemetry-types';
 
 const host = import.meta.env.VITE_POSTHOG_HOST;
 const key = import.meta.env.VITE_POSTHOG_PROJECT_KEY;
@@ -18,11 +18,15 @@ let flushing: Promise<void> | undefined;
 export async function readTelemetry(): Promise<TelemetryState> {
   const saved = (await chrome.storage.local.get(telemetryStorageKey))[telemetryStorageKey] as TelemetryState | undefined;
   const state = saved?.version === 1 ? saved : createTelemetry();
+  const before = JSON.stringify(state);
+  enforceAnalyticsPolicy(state);
   pruneTelemetry(state, Date.now());
+  if (JSON.stringify(state) !== before) await chrome.storage.local.set({ [telemetryStorageKey]: state });
   return state;
 }
 export function telemetryStatus(state: TelemetryState): TelemetryStatus {
   return { configured, consent: state.consent, firstRunComplete: state.firstRunComplete,
+    analyticsReference: state.consent ? state.installId : state.lastAnalyticsReference,
     pendingEvents: state.queue.filter(item => item.kind === 'behavior').length,
     pendingFeedback: state.queue.filter(item => item.kind === 'feedback').length,
     lastDelivery: state.lastDelivery, lastDeliveryAt: state.lastDeliveryAt, errorCode: state.errorCode };
@@ -34,31 +38,11 @@ function properties(campaignId: string | undefined, source: string, eventId: str
     ...(campaign ? { service_id: campaign.id.split('-syria-')[0], campaign_id: campaign.id, campaign_version: campaign.evidenceUpdatedAt } : {}),
     $geoip_disable: true };
 }
-export function queueBehavior(state: TelemetryState, event: string, campaignId?: string, source = 'campaign', errorCode?: string) {
-  if (!state.consent || !state.installId || !configured) return;
-  const now = Date.now();
-  const id = uuidV7(now);
-  const props = properties(campaignId, source, id);
-  if (event === 'product_error') {
-    if (!errorCodes.includes(errorCode as typeof errorCodes[number])) return;
-    props.error_code = errorCode;
-  }
-  enqueue(state, { event, uuid: id, distinct_id: state.installId, timestamp: new Date(now).toISOString(), options: { process_person_profile: false }, properties: props }, 'behavior', now);
-}
-function setConsent(state: TelemetryState, enabled: boolean) {
-  if (state.consent === enabled) return;
-  state.consent = enabled;
-  if (enabled) {
-    state.installId = uuidV7();
-    queueBehavior(state, 'installation_recorded', undefined, 'popup');
-    if (state.firstRunComplete) queueBehavior(state, 'first_run_completed', undefined, 'popup');
-  } else {
-    active?.abort();
-    state.queue = state.queue.filter(item => item.kind === 'feedback');
-    delete state.installId;
-  }
+export function queueBehavior(state: TelemetryState, event: string) {
+  if (configured) queueAnalyticsAction(state, event, release, Date.now());
 }
 function validateFeedback(input: FeedbackInput) {
+  if (input?.feedbackConsent !== true) throw new Error('Review the feedback notice and agree before sending.');
   if (!input || typeof input.submissionId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.submissionId)) throw new Error('Please reopen the feedback form and try again.');
   if (!input.answers || typeof input.answers !== 'object') throw new Error('Add a response before submitting.');
   if (input.campaignId && !campaigns.some(item => item.id === input.campaignId)) throw new Error('Unknown campaign.');
@@ -81,11 +65,11 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
   if (message.operation === 'consent' || message.operation === 'firstRun') {
     if (fromPage) throw new Error('Change usage sharing in extension settings.');
     const enabled = message.operation === 'consent' ? message.enabled === true : message.telemetryConsent === true;
-    const completed = state.firstRunComplete;
-    setConsent(state, enabled);
-    if (message.operation === 'firstRun' && !completed) {
+    if (enabled && (!configured || message.noticeVersion !== analyticsNoticeVersion)) throw new Error('Reopen the extension to review the current analytics notice.');
+    if (!enabled && state.consent) active?.abort();
+    setAnalyticsConsent(state, enabled, Date.now());
+    if (message.operation === 'firstRun') {
       state.firstRunComplete = true;
-      queueBehavior(state, 'first_run_completed', undefined, 'popup');
     }
   } else if (message.operation === 'feedbackPrompt') {
     const now = Date.now();
@@ -104,23 +88,19 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
     const now = Date.now();
     const id = prior?.eventId || uuidV7(now);
     const props = properties(input.campaignId, input.source || 'campaign', id, input.answers[schema.questions.context.id] === 'internal-qa' || input.context === 'internal-qa');
-    Object.assign(props, { $survey_id: surveyId, $survey_iteration: 0, $survey_submission_id: input.submissionId, $survey_completed: true,
+    Object.assign(props, { feedback_notice_version: '2026-12-08.1', $survey_id: surveyId, $survey_iteration: 0, $survey_submission_id: input.submissionId, $survey_completed: true,
       $survey_questions: Object.values(schema.questions).map(question => ({ id: question.id, question: question.question })) });
     for (const [question, answer] of Object.entries(input.answers)) props[`$survey_response_${question}`] = answer;
     result = queueFeedback(state, { event: 'survey sent', uuid: id, distinct_id: `feedback_${input.submissionId}`, timestamp: new Date(now).toISOString(), options: { process_person_profile: false }, properties: props }, input.submissionId, fingerprint, now);
   } else if (message.operation !== 'status') throw new Error('Unknown operation.');
   if (message.operation !== 'status') await chrome.storage.local.set({ [telemetryStorageKey]: state });
-  return result ?? telemetryStatus(state);
+  if (result !== undefined) return result;
+  const status = telemetryStatus(state);
+  if (fromPage) delete status.analyticsReference;
+  return status;
 }
 async function schedule() {
-  const state = await serialize(async () => {
-    const raw = (await chrome.storage.local.get(telemetryStorageKey))[telemetryStorageKey] as TelemetryState | undefined;
-    const current = raw?.version === 1 ? raw : createTelemetry();
-    const before = JSON.stringify(current);
-    pruneTelemetry(current, Date.now());
-    if (JSON.stringify(current) !== before) await chrome.storage.local.set({ [telemetryStorageKey]: current });
-    return current;
-  });
+  const state = await serialize(readTelemetry);
   if (!configured || !state.queue.length) { await chrome.alarms.clear(alarmName); return; }
   await chrome.alarms.create(alarmName, { when: Math.max(Date.now() + 1000, Math.min(...state.queue.flatMap(item => [item.nextAttemptAt, item.queuedAt + 7 * 86400000]))) });
 }

@@ -10,7 +10,9 @@
 .cfs-feedback textarea { resize: vertical; }
 .cfs-feedback .cfs-feedback-note { font-size: 13px; color: #52645a; margin: 6px 0 12px; overflow-wrap: anywhere; }
 .cfs-feedback-submit { display: block; width: 100%; margin-top: 16px; padding: 11px; border: 1px solid #00713a; border-radius: 7px; color: white; background: #00713a; font: inherit; font-weight: 650; cursor: pointer; }
-.cfs-feedback button:disabled { opacity: .65; cursor: wait; }
+.cfs-feedback button:disabled { opacity: .65; cursor: default; }
+.cfs-feedback .cfs-feedback-consent { display: flex; align-items: flex-start; gap: 8px; }
+.cfs-feedback-consent input { flex: 0 0 auto; width: auto; margin: 4px 0 0; }
 .cfs-feedback-copy { border: 0; padding: 4px 0; background: transparent; color: #315b46; font: inherit; text-decoration: underline; cursor: pointer; }
 .cfs-feedback .cfs-feedback-status { margin: 12px 0; font-size: 14px; }
 .cfs-feedback-reference { overflow-wrap: anywhere; }

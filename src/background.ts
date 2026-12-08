@@ -4,7 +4,7 @@ import { campaigns } from './shared/campaigns';
 import { findCampaignForHostname } from './shared/matching';
 import { eventNames } from './shared/engine-types';
 import type { EventName } from './shared/engine-types';
-import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, pruneState, recordEvent, serviceSettings, snapshot } from './shared/policy';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, isServiceHidden, pruneState, recordEvent, serviceSettings, snapshot, snoozeCampaign } from './shared/policy';
 import type { EngineState } from './shared/policy';
 
 import { readNoticeSettings } from './shared/notice-settings';
@@ -60,7 +60,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const telemetryBefore = JSON.stringify(telemetry);
   const observe = (campaignId: string, event: EventName) => {
     recordEvent(state, campaignId, event, release, now);
-    queueBehavior(telemetry, event, campaignId, fromPage ? 'campaign' : 'popup', typeof message.errorCode === 'string' ? message.errorCode : undefined);
+    queueBehavior(telemetry, event);
   };
   pruneState(state, now);
   const operation = message.operation;
@@ -72,7 +72,11 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     const matched = findCampaignForHostname(hostname);
     if (!matched || (id && matched.id !== id)) throw new Error('This campaign does not match the current service.');
   }
-  if (['service', 'restore', 'open', 'visit', 'notice', 'dismiss', 'event'].includes(String(operation)) && !campaign) throw new Error('Campaign not found.');
+  if (operation === 'openPrivacy') {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('privacy.html') });
+    return;
+  }
+  if (['service', 'snooze', 'restore', 'open', 'visit', 'notice', 'dismiss', 'event'].includes(String(operation)) && !campaign) throw new Error('Campaign not found.');
   const documentKey = `${sender.tab?.id || 'popup'}:${sender.documentId || ''}:${id}`;
   let result: unknown;
   let openAfterSave: 'open' | 'restore' | undefined;
@@ -90,7 +94,6 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     }
     if (typeof update.enabled === 'boolean' && update.enabled !== state.settings.enabled) {
       state.settings.enabled = update.enabled;
-      queueBehavior(telemetry, update.enabled ? 'notices_enabled' : 'notices_disabled', undefined, 'popup');
     }
     if (typeof update.name === 'string') state.settings.name = update.name.slice(0, 80);
     if (typeof update.measurementEnabled === 'boolean' && update.measurementEnabled !== state.settings.measurementEnabled) {
@@ -103,12 +106,15 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     if (typeof update.hidden === 'boolean') {
       if (update.hidden && !service.hidden) {
         recordEvent(state, id, 'dismissed', release, now);
-        queueBehavior(telemetry, 'service_muted', id, fromPage ? 'campaign' : 'popup');
       }
       service.hidden = update.hidden;
+      delete service.hiddenUntil;
     }
     if (typeof update.minimized === 'boolean') service.minimized = update.minimized;
     state.services[id] = service;
+  } else if (operation === 'snooze') {
+    snoozeCampaign(state, id, now);
+    observe(id, 'dismissed');
   } else if (operation === 'restore' || operation === 'open') {
     if (operation === 'open' && !state.settings.enabled) throw new Error('Enable campaign notices before opening a campaign.');
     state.services[id] = { hidden: false, minimized: false };
@@ -132,7 +138,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
       document.decision = decision;
       result = decision;
     }
-    else if (document.decision?.show && state.settings.enabled && !serviceSettings(state, id).hidden) result = document.decision;
+    else if (document.decision?.show && state.settings.enabled && !isServiceHidden(serviceSettings(state, id), now)) result = document.decision;
     else {
       const decision = decideNotice(state, id, now);
       if (decision.reason && decision.reason !== document.decision?.reason) observe(id, `suppressed_${decision.reason}` as EventName);
@@ -179,7 +185,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   serialize(() => message.type === 'PILOT_ENGINE' ? handle(message, sender) : handleTelemetry(message, fromPage)).then(async result => {
     if (message.type === 'PILOT_TELEMETRY' && message.operation === 'feedback') {
       await Promise.race([flushTelemetry().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 8000))]);
-      const receipt = (await readTelemetry()).feedback[message.input?.submissionId];
+      const receipt = (await serialize(readTelemetry)).feedback[message.input?.submissionId];
       sendResponse({ ok: true, result: receipt || result });
     } else {
       sendResponse({ ok: true, result });

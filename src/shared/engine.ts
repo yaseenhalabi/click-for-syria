@@ -7,10 +7,12 @@ async function request<T>(operation: string, values: Record<string, unknown> = {
   return response.result as T;
 }
 
+export const openPrivacyNotice = () => request<void>('openPrivacy');
 export const getPilotSnapshot = () => request<PilotSnapshot>('snapshot');
 export const updatePilotSettings = (update: Partial<PilotSettings>) => request<PilotSnapshot>('settings', { update });
 export const updateServiceSettings = (campaignId: string, update: Partial<ServiceSettings>) => request<PilotSnapshot>('service', { campaignId, update });
 export const restoreService = (campaignId: string) => request<PilotSnapshot>('restore', { campaignId });
+export const snoozeService = (campaignId: string) => request<PilotSnapshot>('snooze', { campaignId });
 export const openCampaign = (campaignId: string) => request<void>('open', { campaignId });
 export const exportMeasurement = async () => JSON.stringify((await getPilotSnapshot()).measurement, null, 2);
 export const resetMeasurement = () => request<PilotSnapshot>('reset');

@@ -1,16 +1,16 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { crx } from '@crxjs/vite-plugin'
-import manifest from './manifest.config'
+import { createManifest } from './manifest.config'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   publicDir: 'pilot-public',
   plugins: [
     react(),
-    crx({ manifest }),
+    crx({ manifest: createManifest(loadEnv(mode, process.cwd()).VITE_POSTHOG_HOST) }),
   ],
   server: {
-    host: true,       
+    host: true,
     port: 5173,
     strictPort: true,
     cors: true,
@@ -18,4 +18,4 @@ export default defineConfig({
       'Access-Control-Allow-Origin': '*',
     },
   },
-})
+}))

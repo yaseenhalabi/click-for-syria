@@ -1,0 +1,137 @@
+{
+  "manifest_version": 3,
+  "name": "Click for Syria BETA",
+  "description": "THIS EXTENSION IS FOR BETA TESTING. Review reported access issues in Syria and draft an email to a supported service.",
+  "version": "1.4.4",
+  "version_name": "1.4.4 pilot",
+  "icons": {
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "Click for Syria",
+    "default_icon": "icon.png"
+  },
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/content.tsx-loader-CM186R6j.js"
+      ],
+      "matches": [
+        "https://*.figma.com/*",
+        "https://*.chatgpt.com/*",
+        "https://*.openai.com/*",
+        "https://*.claude.ai/*",
+        "https://*.claude.com/*",
+        "https://*.anthropic.com/*",
+        "https://*.gemini.google.com/*",
+        "https://*.slack.com/*",
+        "https://*.udemy.com/*",
+        "https://*.coursera.org/*",
+        "https://*.paypal.com/*",
+        "https://*.apps.apple.com/*",
+        "https://*.gitlab.com/*",
+        "https://*.notion.com/*",
+        "https://*.notion.so/*",
+        "https://*.github.com/*",
+        "https://*.canva.com/*",
+        "https://*.zoom.us/*",
+        "https://*.zoom.com/*",
+        "https://*.replit.com/*",
+        "https://*.colab.research.google.com/*",
+        "https://*.notebooklm.google.com/*",
+        "https://*.wise.com/*",
+        "https://*.stripe.com/*",
+        "https://*.huggingface.co/*",
+        "https://*.vercel.com/*",
+        "https://*.miro.com/*",
+        "https://*.adobe.com/*",
+        "https://*.drive.google.com/*",
+        "https://*.perplexity.ai/*"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "https://*.figma.com/*",
+    "https://*.chatgpt.com/*",
+    "https://*.openai.com/*",
+    "https://*.claude.ai/*",
+    "https://*.claude.com/*",
+    "https://*.anthropic.com/*",
+    "https://*.gemini.google.com/*",
+    "https://*.slack.com/*",
+    "https://*.udemy.com/*",
+    "https://*.coursera.org/*",
+    "https://*.paypal.com/*",
+    "https://*.apps.apple.com/*",
+    "https://*.gitlab.com/*",
+    "https://*.notion.com/*",
+    "https://*.notion.so/*",
+    "https://*.github.com/*",
+    "https://*.canva.com/*",
+    "https://*.zoom.us/*",
+    "https://*.zoom.com/*",
+    "https://*.replit.com/*",
+    "https://*.colab.research.google.com/*",
+    "https://*.notebooklm.google.com/*",
+    "https://*.wise.com/*",
+    "https://*.stripe.com/*",
+    "https://*.huggingface.co/*",
+    "https://*.vercel.com/*",
+    "https://*.miro.com/*",
+    "https://*.adobe.com/*",
+    "https://*.drive.google.com/*",
+    "https://*.perplexity.ai/*",
+    "https://us.i.posthog.com/*"
+  ],
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "https://*.adobe.com/*",
+        "https://*.anthropic.com/*",
+        "https://*.apps.apple.com/*",
+        "https://*.canva.com/*",
+        "https://*.chatgpt.com/*",
+        "https://*.claude.ai/*",
+        "https://*.claude.com/*",
+        "https://*.colab.research.google.com/*",
+        "https://*.coursera.org/*",
+        "https://*.drive.google.com/*",
+        "https://*.figma.com/*",
+        "https://*.gemini.google.com/*",
+        "https://*.github.com/*",
+        "https://*.gitlab.com/*",
+        "https://*.huggingface.co/*",
+        "https://*.miro.com/*",
+        "https://*.notebooklm.google.com/*",
+        "https://*.notion.com/*",
+        "https://*.notion.so/*",
+        "https://*.openai.com/*",
+        "https://*.paypal.com/*",
+        "https://*.perplexity.ai/*",
+        "https://*.replit.com/*",
+        "https://*.slack.com/*",
+        "https://*.stripe.com/*",
+        "https://*.udemy.com/*",
+        "https://*.vercel.com/*",
+        "https://*.wise.com/*",
+        "https://*.zoom.com/*",
+        "https://*.zoom.us/*"
+      ],
+      "resources": [
+        "assets/FeedbackForm-Pmj4DZ-m.js",
+        "assets/capture-ByxgR5qr.js",
+        "assets/content.tsx-Ddy1QCOv.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import type { NoticeSettings } from "./notice-settings.ts";
 export interface PilotSettings { notices?: NoticeSettings; enabled: boolean; name: string; measurementEnabled: boolean }
-export interface ServiceSettings { hidden: boolean; minimized: boolean }
+export interface ServiceSettings { hidden: boolean; minimized: boolean; hiddenUntil?: number }
 export const eventNames = [
   'eligible_visit', 'notice_impression', 'campaign_opened', 'email_previewed',
   'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied',

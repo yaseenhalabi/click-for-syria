@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState } from 'react';
 import type { Campaign } from './shared/campaigns';
 import { findCampaignForHostname } from './shared/matching';
-import { claimFeedbackPrompt, registerVisit, requestNotice, trackLocalEvent } from './shared/engine';
+import { claimFeedbackPrompt, registerVisit, requestNotice, snoozeService, trackLocalEvent } from './shared/engine';
 import type { EventName } from './shared/engine';
 import type { ProductErrorCode } from './shared/telemetry-types';
 import { readPreferences, usePreferences } from './shared/pilot';
@@ -17,6 +17,13 @@ import feedbackStyles from './FeedbackForm.css?inline';
 function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign: Campaign }) {
   const { preferences, updatePreferences, error } = usePreferences(initial, campaign.id);
   const [admitted, setAdmitted] = useState(false);
+  const [closedForPage, setClosedForPage] = useState(false);
+  const [dismissOptions, setDismissOptions] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
+  const [dismissError, setDismissError] = useState('');
+  const launcherArea = useRef<HTMLElement>(null);
+  const dismissButton = useRef<HTMLButtonElement>(null);
+  const dismissPanel = useRef<HTMLDivElement>(null);
   const [engineError, setEngineError] = useState('');
   const activeVisit = useRef(false);
   const impressionReported = useRef(false);
@@ -49,6 +56,16 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
 
   useEffect(() => () => { if (buttonTimer.current) clearTimeout(buttonTimer.current); }, []);
 
+  useEffect(() => {
+    if (!dismissOptions) return;
+    dismissPanel.current?.querySelector('button')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (launcherArea.current && !event.composedPath().includes(launcherArea.current)) setDismissOptions(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [dismissOptions]);
+
   const track = (event: EventName, code?: ProductErrorCode) => { void trackLocalEvent(campaign.id, event, code).catch(() => undefined); };
 
   useEffect(() => { if (error) void trackLocalEvent(campaign.id, 'product_error', 'settings_failed').catch(() => undefined); }, [error, campaign.id]);
@@ -80,6 +97,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     };
     const showCampaign = (message: { type?: string; campaignId?: string; expanded?: boolean }, _sender: chrome.runtime.MessageSender, sendResponse: (value: unknown) => void) => {
       if (message.type !== 'PILOT_SHOW_CAMPAIGN' || message.campaignId !== campaign.id) return;
+      setClosedForPage(false);
+      setDismissOptions(false);
       setAdmitted(true);
       setView(message.expanded ? 'campaign' : 'notice');
       if (message.expanded) void trackLocalEvent(campaign.id, 'campaign_opened').catch(() => undefined);
@@ -95,12 +114,12 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     if (preferences.measurementEnabled && !previousConsent.current) impressionReported.current = false;
     if (preferences.measurementEnabled && !previousConsent.current && document.visibilityState === 'visible') {
       void registerVisit(campaign.id).then(() => {
-        if (admitted && view === 'notice' && preferences.enabled && !preferences.hidden) return trackLocalEvent(campaign.id, 'notice_impression');
+        if (admitted && view === 'notice' && preferences.enabled && !preferences.hidden && !preferences.minimized && !closedForPage) return trackLocalEvent(campaign.id, 'notice_impression');
         if (!admitted) return requestNotice(campaign.id).then(() => undefined);
       }).catch(() => undefined);
     }
     previousConsent.current = preferences.measurementEnabled;
-  }, [preferences.measurementEnabled, preferences.enabled, preferences.hidden, campaign, admitted, view]);
+  }, [preferences.measurementEnabled, preferences.enabled, preferences.hidden, preferences.minimized, closedForPage, campaign, admitted, view]);
 
   useEffect(() => {
     const previous = previousVisibility.current;
@@ -117,7 +136,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }, [preferences.enabled, preferences.hidden, admitted, campaign]);
 
   useEffect(() => {
-    if (!admitted || view !== 'notice' || !preferences.enabled || preferences.hidden || impressionReported.current) return;
+    if (!admitted || view !== 'notice' || closedForPage || !preferences.enabled || preferences.hidden || preferences.minimized || impressionReported.current) return;
     let frame = 0;
     const reportVisibleImpression = () => {
       cancelAnimationFrame(frame);
@@ -129,7 +148,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     document.addEventListener('visibilitychange', reportVisibleImpression);
     reportVisibleImpression();
     return () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', reportVisibleImpression); };
-  }, [admitted, view, preferences.enabled, preferences.hidden, preferences.measurementEnabled, campaign]);
+  }, [admitted, view, closedForPage, preferences.enabled, preferences.hidden, preferences.minimized, preferences.measurementEnabled, campaign]);
 
 
 
@@ -145,6 +164,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }
 
   function openCampaign() {
+    setDismissOptions(false);
+    setAdmitted(true);
     void updatePreferences({ minimized: false });
     setView('campaign');
     setStatus('');
@@ -160,7 +181,20 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }
 
   async function hide() {
-    if (await updatePreferences({ hidden: true })) setView('notice');
+    if (await updatePreferences({ hidden: true })) { setView('notice'); setDismissOptions(false); }
+  }
+
+  async function snooze() {
+    if (snoozing) return;
+    setSnoozing(true);
+    setDismissError('');
+    try {
+      await snoozeService(campaign.id);
+      setDismissOptions(false);
+      setView('notice');
+    } catch {
+      setDismissError('Could not hide this service. Try again.');
+    } finally { setSnoozing(false); }
   }
 
   const name = draftName ?? preferences.name;
@@ -258,19 +292,33 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
       if (decision.explicit) { setView('campaign'); track('campaign_opened'); }
     } catch { setEngineError('The campaign could not be loaded. Reload this page to try again.'); }
   }
+  if (closedForPage) return null;
   if (!admitted && engineError && preferences.enabled && !preferences.hidden) return <aside className="cfs-notice" aria-label="Click for Syria"><p className="cfs-error" role="alert">{engineError}</p><button className="cfs-primary" onClick={() => { void retryAdmission(); }}>Try again</button><button className="cfs-link-button cfs-hide-link" onClick={() => setEngineError('')}>Dismiss</button></aside>;
-  if (!admitted || !preferences.enabled || preferences.hidden) return null;
+  if (!preferences.enabled || preferences.hidden || (!admitted && campaign.proactive === false)) return null;
 
   if (view === 'notice') {
     return <>
-      {!preferences.minimized && <aside className="cfs-notice cfs-above-logo" aria-label="Click for Syria campaign notice">
+      {admitted && !preferences.minimized && !dismissOptions && <aside className="cfs-notice cfs-above-logo" aria-label="Click for Syria campaign notice">
         <div className="cfs-brand-row"><span className="cfs-brand">Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
         <h2>{campaign.alertTitle}</h2><p>{campaign.noticeText}</p>
         <button className="cfs-primary" onClick={openCampaign}>Email {campaign.service}</button>
         <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
         {error && <p className="cfs-error" role="alert">{error}</p>}
       </aside>}
-      <aside className="cfs-launcher" aria-label="Click for Syria"><button ref={launcher} className="cfs-launch-button" onClick={openCampaign} aria-label={`Open Click for Syria for ${campaign.service}`} title={`Email ${campaign.service}`}><img src={miniLogo} alt="" /></button>{preferences.minimized && error && <p className="cfs-error" role="alert">{error}</p>}</aside>
+      <aside ref={launcherArea} className="cfs-launcher" aria-label="Click for Syria">
+        <button ref={launcher} className="cfs-launch-button" onClick={openCampaign} aria-label={`Open Click for Syria for ${campaign.service}`} title={`Email ${campaign.service}`}><img src={miniLogo} alt="" /></button>
+        <button ref={dismissButton} className="cfs-launch-close" aria-label="Close or hide Click for Syria" title="Close or hide" aria-expanded={dismissOptions} aria-controls="cfs-dismiss-options" aria-haspopup="dialog" onClick={() => setDismissOptions(value => !value)}>×</button>
+        {dismissOptions && <div ref={dismissPanel} id="cfs-dismiss-options" className="cfs-dismiss-options" role="dialog" aria-label={`Hide Click for Syria on ${campaign.service}`} onKeyDown={event => {
+          if (event.key === 'Escape') { event.stopPropagation(); setDismissOptions(false); dismissButton.current?.focus(); }
+        }}>
+          <h3>Click for Syria on {campaign.service}</h3>
+          <button onClick={() => { setClosedForPage(true); setDismissOptions(false); }}>Close for now<span>Show again on your next visit</span></button>
+          <button disabled={snoozing} onClick={() => { void snooze(); }}>Hide on {campaign.service} for 24 hours</button>
+          <button disabled={snoozing} onClick={() => { void hide(); }}>Hide on {campaign.service} forever<span>You can restore it in Settings</span></button>
+          {(dismissError || error) && <p className="cfs-error" role="alert">{dismissError || error}</p>}
+        </div>}
+        {preferences.minimized && error && !dismissOptions && <p className="cfs-error" role="alert">{error}</p>}
+      </aside>
     </>;
   }
 
@@ -310,8 +358,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     </div>
     <footer className="cfs-panel-footer">
       {view !== 'feedback' && canEmail && <>
-        <div className="cfs-actions"><button className="cfs-primary" onClick={openDraft} disabled={handoffBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{handoffBusy ? 'Opening…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={() => { void copyMessage(); }} disabled={copyBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{copyBusy ? 'Copying…' : 'Copy email'}</button></div>
-        <p>Review and send in your email app.</p></>}
+        <div className="cfs-actions"><button className="cfs-primary" onClick={event => { if (event.nativeEvent.isTrusted) openDraft(); }} disabled={handoffBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{handoffBusy ? 'Opening…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={event => { if (event.nativeEvent.isTrusted) void copyMessage(); }} disabled={copyBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{copyBusy ? 'Copying…' : 'Copy email'}</button></div>
+        <p>Opening a draft shares the recipient, subject, edited message and any signature with Gmail. You choose whether to send it.</p></>}
       {status && view !== 'feedback' && <div className="cfs-status" role="status">{status}</div>}
       <div className="cfs-tools"><button className="cfs-link-button" onClick={hide}>Stop reminders for {campaign.service}</button>{view !== 'feedback' && <button className="cfs-link-button" onClick={() => openFeedback()}>Feedback</button>}</div>
     </footer>

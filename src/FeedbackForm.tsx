@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import schema from './shared/feedback-schema.json';
-import { submitFeedback } from './shared/engine';
+import { openPrivacyNotice, submitFeedback } from './shared/engine';
 import { telemetryStorageKey } from './shared/capture';
 import type { FeedbackContext, FeedbackResult } from './shared/telemetry-types';
 
@@ -30,6 +30,7 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
   const [text, setText] = useState('');
   const [reason, setReason] = useState(initialReason);
   const [context, setContext] = useState<FeedbackContext>('unknown');
+  const [agreed, setAgreed] = useState(false);
   const [status, setStatus] = useState('');
   const [delivery, setDelivery] = useState<'idle' | 'sending' | 'accepted' | 'queued' | 'error'>('idle');
   const [copyText, setCopyText] = useState('');
@@ -57,6 +58,8 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
   async function send(event: FormEvent) {
     event.preventDefault();
     if (busy.current || complete) return;
+    if (!event.nativeEvent.isTrusted || !navigator.userActivation.isActive) return;
+    if (!agreed) { setStatus('Confirm that you want to share this feedback before sending.'); return; }
     if (!rating && !text.trim() && !reason) { setDelivery('error'); setStatus('Choose a rating, add a reason, or write a short note.'); return; }
     const answers: Record<string, string> = { [schema.questions.context.id]: context };
     if (rating) answers[schema.questions.usefulness.id] = rating;
@@ -67,7 +70,7 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
     submission.current.fingerprint = fingerprint;
     busy.current = true; setDelivery('sending'); setStatus('Sending your feedback…');
     try {
-      const result = await submitFeedback({ submissionId: submission.current.id, answers, campaignId, source, context });
+      const result = await submitFeedback({ submissionId: submission.current.id, feedbackConsent: true, answers, campaignId, source, context });
       showDelivery(result);
     } catch {
       if (latestDelivery.current !== 'accepted' && latestDelivery.current !== 'queued') { setDelivery('error'); setStatus('Delivery could not be confirmed. Your answers are still here. Retry uses the same reference, or copy them below.'); }
@@ -85,7 +88,7 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
   return <form className="cfs-feedback" onSubmit={event => { void send(event); }}>
     <div className="cfs-feedback-heading"><h2 ref={heading} tabIndex={-1}>Give feedback</h2>{onClose && <button type="button" onClick={onClose} aria-label="Close feedback">×</button>}</div>
     {serviceName && <p className="cfs-feedback-note">About {serviceName}</p>}
-    <p className="cfs-feedback-note">Sending shares these answers with Faris through PostHog, even when usage analytics are off. Leave out names, account details and private messages.</p>
+    <p className="cfs-feedback-note">Faris Siddiqui will read your answers to improve the extension. Sending shares them with PostHog in the US, along with the form location, selected company (if shown), extension version, time and a feedback reference. A response about this project may suggest an interest in advocacy for Syria. Leave out names, political views and other sensitive details.</p>
     <fieldset disabled={delivery === 'sending' || complete}>
       <label htmlFor={`${id}-rating`}>{schema.questions.usefulness.question} <span>(optional)</span></label>
       <select id={`${id}-rating`} value={rating} onChange={event => setRating(event.target.value)}><option value="">Choose a rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}{value === 1 ? ' — Not useful' : value === 5 ? ' — Very useful' : ''}</option>)}</select>
@@ -96,10 +99,12 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
       <select id={`${id}-reason`} value={reason} onChange={event => setReason(event.target.value)}><option value="">Not applicable / skip</option>{schema.reasons.map(value => <option key={value}>{value}</option>)}</select>
       <label htmlFor={`${id}-context`}>{schema.questions.context.question}</label>
       <select id={`${id}-context`} value={context} onChange={event => setContext(event.target.value as FeedbackContext)}><option value="unknown">Not sure / prefer not to say</option><option value="natural">During normal browsing</option><option value="guided">A guided or assigned test</option><option value="internal-qa">Internal product QA</option></select>
-      <button className="cfs-feedback-submit" type="submit">{delivery === 'sending' ? 'Sending…' : 'Send feedback'}</button>
+      <p className="cfs-feedback-note">Feedback is optional and separate from usage sharing. You can request deletion with your feedback reference. <button className="cfs-feedback-copy" type="button" onClick={event => { if (event.nativeEvent.isTrusted) void openPrivacyNotice().catch(() => setStatus('Open Settings in the extension toolbar for the privacy notice.')); }}>Read the privacy notice</button></p>
+      <label className="cfs-feedback-consent"><input type="checkbox" checked={agreed} onChange={event => { if (event.nativeEvent.isTrusted) setAgreed(event.target.checked); }} /> I agree to share this feedback for Faris to review.</label>
+      <button className="cfs-feedback-submit" disabled={!agreed} type="submit">{delivery === 'sending' ? 'Sending…' : 'Send feedback'}</button>
     </fieldset>
     <p className="cfs-feedback-status" role="status" aria-live="polite">{status}</p>
-    {complete && <p className="cfs-feedback-note">Reference: <span className="cfs-feedback-reference">{submission.current.id}</span></p>}
+    {complete && <p className="cfs-feedback-note">Save your feedback reference <span className="cfs-feedback-reference">{submission.current.id}</span>. For deletion requests, email <a href="mailto:faris@siddiqui.md">faris@siddiqui.md</a>.</p>}
     <button type="button" className="cfs-feedback-copy" onClick={() => { void copy(); }}>Copy feedback instead</button>
     {copyText && <><label htmlFor={`${id}-copy`}>Feedback to copy manually</label><textarea id={`${id}-copy`} ref={copyField} rows={5} value={copyText} readOnly /></>}
   </form>;

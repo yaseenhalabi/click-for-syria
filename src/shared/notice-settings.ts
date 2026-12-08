@@ -1,7 +1,7 @@
 export const noticeOptions = {
-  dailyLimit: [1, 3, 5, 10, 25],
+  dailyLimit: [1, 3, 5, 10, 25, 0],
   gapMinutes: [0, 5, 15, 30, 60, 240],
-  repeatHours: [1, 6, 12, 24, 72, 168],
+  repeatHours: [0, 1, 6, 12, 24, 72, 168],
 };
 export type NoticeSettings = Record<keyof typeof noticeOptions, number>;
 export const defaultNotices: NoticeSettings = { dailyLimit: 3, gapMinutes: 30, repeatHours: 24 };
