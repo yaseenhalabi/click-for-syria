@@ -26,7 +26,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   const [nameSaving, setNameSaving] = useState(false);
   const [nameSaved, setNameSaved] = useState(false);
   const [focusReturn, requestFocusReturn] = useState(0);
-  const [view, setView] = useState<'notice' | 'campaign' | 'email' | 'feedback'>('notice');
+  const [view, setView] = useState<'notice' | 'campaign' | 'feedback'>('notice');
   const [status, setStatus] = useState('');
   const [feedbackSource, setFeedbackSource] = useState<FeedbackSource>('campaign');
   const [feedbackInvitation, setFeedbackInvitation] = useState(false);
@@ -34,6 +34,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   const [copyBusy, setCopyBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const [editedBody, setEditedBody] = useState<string | null>(null);
+  const [manualCopy, setManualCopy] = useState(false);
   const messageField = useRef<HTMLTextAreaElement>(null);
   const opening = useRef(false);
   const copyPending = useRef(false);
@@ -171,7 +173,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     }
     setNameSaving(false);
   }
-  const emailBody = (campaign.emailBody || '') + (name.trim() ? `\n\n${name.trim()}` : '');
+  const emailBody = (editedBody ?? campaign.emailBody ?? '') + (name.trim() ? `\n\n${name.trim()}` : '');
   const completeMessage = `To: ${campaign.recipient?.email || ''}\nSubject: ${campaign.emailSubject || ''}\n\n${emailBody}`;
 
   function openDraft() {
@@ -185,7 +187,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
       if (draft) {
         draft.opener = null;
         offerFeedback();
-        setStatus('Draft requested. Review and edit it in Gmail, then send only if you choose. If Gmail did not load, copy the message below.');
+        setStatus('Draft opened in a new tab. You choose whether to send it in Gmail.');
       } else {
         track('product_error', 'draft_blocked');
         setStatus('Gmail could not be opened. Allow a new tab, or copy the message into your email app. Nothing was sent.');
@@ -210,8 +212,8 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     } catch {
       track('product_error', 'clipboard_unavailable');
       setStatus('Copy was blocked by the browser. Select the message below and copy it with your keyboard or context menu.');
-      messageField.current?.focus();
-      messageField.current?.select();
+      setManualCopy(true);
+      requestAnimationFrame(() => { messageField.current?.focus(); messageField.current?.select(); });
     } finally {
       copyPending.current = false;
       setCopyBusy(false);
@@ -240,6 +242,12 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }
 
   const canEmail = !!(campaign.recipient && campaign.emailSubject && campaign.emailBody);
+  useEffect(() => {
+    if (admitted && preferences.enabled && !preferences.hidden && view === 'campaign' && canEmail) {
+      void trackLocalEvent(campaign.id, 'email_previewed').catch(() => undefined);
+    }
+  }, [view, admitted, preferences.enabled, preferences.hidden, campaign.id, canEmail]);
+
   async function retryAdmission() {
     try {
       await registerVisit(campaign.id).catch(() => undefined);
@@ -260,7 +268,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     return <aside className="cfs-notice" aria-label="Click for Syria campaign notice">
       <div className="cfs-brand-row"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
       <h2>Access to {campaign.service} in Syria</h2><p>{campaign.noticeText || campaign.summary}</p>
-      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>Review the request</button>
+      <button ref={launcher} className="cfs-primary" onClick={openCampaign}>{canEmail ? 'Review email' : 'View access report'}</button>
       <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service}</button>
       {error && <p className="cfs-error" role="alert">{error}</p>}
     </aside>;
@@ -269,35 +277,44 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
     <header className="cfs-panel-header"><span className="cfs-brand"><span className="cfs-dot" aria-hidden="true" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Close campaign" title="Close">×</button></header>
     <div className="cfs-panel-body">
-      {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : view === 'campaign' ? <>
-        <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{campaign.title}</h2>
-        <p className="cfs-access-status">{{ blocked: 'Reported blocked', partial: 'Partially available', uncertain: 'Access uncertain', available: 'Reported available' }[campaign.status]}<span>Checked {campaign.checkedAt}</span></p>
-        <p className="cfs-lead">{campaign.summary}</p>
-        <div className="cfs-request"><h3>The request</h3><p>{campaign.request}</p></div>
-        {canEmail && campaign.recipient && <><h3>Why this contact?</h3><p><strong>{campaign.recipient.name}</strong><br /><span className="cfs-address">{campaign.recipient.email}</span></p><p>{campaign.recipient.reason} <a href={campaign.recipient.sourceUrl} onClick={() => track('evidence_opened')} target="_blank" rel="noreferrer">Verify the contact</a></p></>}
-        <details className="cfs-evidence" onToggle={event => { if (event.currentTarget.open) track('evidence_opened'); }}><summary>Evidence and limitations</summary><p className="cfs-small">Checked {campaign.checkedAt}</p><ul>{campaign.sources.map(source => <li key={source.url}><a href={source.url} onClick={() => track('evidence_opened')} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul><p>{campaign.limitations}</p></details>
-        <p className="cfs-note">This notice appears because you are visiting {campaign.service}. It does not detect your location or whether your access is blocked.</p>
-        {canEmail ? <><button className="cfs-primary" onClick={() => { setView('email'); setStatus(''); track('email_previewed'); }}>Review email</button><p className="cfs-small">You control the message. Nothing is sent automatically.</p></> : <><a className="cfs-primary cfs-action-link" href={campaign.reportUrl} target="_blank" rel="noreferrer" onClick={() => { track('report_opened'); offerFeedback(); }}>Open current access report</a><p className="cfs-small">Review the evidence and available reporting routes. We do not have a verified outreach recipient for this service.</p></>}
-        <div className="cfs-share"><label className="cfs-label" htmlFor="cfs-report-link">Share the evidence</label><input ref={reportLinkField} id="cfs-report-link" className="cfs-input" value={campaign.reportUrl} readOnly /><button className="cfs-link-button" disabled={copyBusy} onClick={() => { void copyReportLink(); }}>Copy report link</button><p className="cfs-small" role="status">{status}</p></div>
-      </> : <>
-        <button className="cfs-link-button cfs-back" onClick={() => { setView('campaign'); setStatus(''); }}>Back to campaign</button>
-        <h2 id="cfs-heading" ref={heading} tabIndex={-1}>Review your email</h2>
-        <p>Read the full message below. You can edit it in Gmail or your own email app before deciding whether to send.</p>
-        <label className="cfs-label" htmlFor="cfs-name">Your name <span className="cfs-small">(optional)</span></label>
-        <input id="cfs-name" className="cfs-input" type="text" autoComplete="name" maxLength={80} value={name} onChange={event => { setDraftName(event.target.value); setNameSaved(false); }} />
-        <div className="cfs-save-line"><button className="cfs-secondary" onClick={() => { void saveName(); }} disabled={draftName === null || nameSaving}>{nameSaving ? 'Saving…' : 'Save name'}</button><span className="cfs-small" aria-live="polite">{draftName !== null ? 'Not saved yet.' : nameSaved ? 'Name saved.' : ''}</span></div>
-        <p className="cfs-small">Choose Save name to keep it on this device for next time. Leave blank to omit your signature.</p>
-        <label className="cfs-label" htmlFor="cfs-message">Recipient, subject and message</label>
-        <textarea ref={messageField} id="cfs-message" className="cfs-message" readOnly rows={13} value={completeMessage} />
-        <div className="cfs-actions"><button className="cfs-primary" onClick={openDraft} disabled={handoffBusy}>{handoffBusy ? 'Opening Gmail…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={() => { void copyMessage(); }} disabled={copyBusy}>{copyBusy ? 'Copying…' : 'Copy message'}</button></div>
-        <div className="cfs-status" role="status" aria-live="polite">{status}</div>
-        <button className="cfs-secondary" onClick={hide}>Done with {campaign.service} · stop reminders</button>
-        <p className="cfs-small">This hides reminders for {campaign.service} on this device. You can restore them in the toolbar.</p>
+      {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : <>
+        <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{canEmail ? `Email ${campaign.service} about access` : campaign.title}</h2>
+        {canEmail && campaign.recipient ? <>
+          <p className="cfs-intro">{campaign.noticeText || campaign.summary}</p>
+          <div className="cfs-letter">
+            <dl className="cfs-envelope"><div><dt>To</dt><dd>{campaign.recipient.email}</dd></div>
+              <div><dt>Subject</dt><dd>{campaign.emailSubject}</dd></div></dl>
+            <label className="cfs-label" htmlFor="cfs-body">Your message</label>
+            <textarea id="cfs-body" className="cfs-message" value={editedBody ?? campaign.emailBody} onChange={event => setEditedBody(event.target.value)} rows={6} />
+            <details className="cfs-signature"><summary>{name.trim() ? `Signature: ${name.trim()}` : 'Add a signature'}</summary>
+              <label className="cfs-label" htmlFor="cfs-name">Your name</label>
+              <input id="cfs-name" className="cfs-input" maxLength={80} autoComplete="name" value={name} onChange={event => { setDraftName(event.target.value); setNameSaved(false); }} />
+              <div className="cfs-save-line"><button className="cfs-link-button" disabled={draftName === null || nameSaving} onClick={() => { void saveName(); }}>Save for next time</button><span className="cfs-small" role="status">{nameSaved ? 'Saved on this device.' : ''}</span></div>
+            </details>
+          </div>
+        </> : <><p className="cfs-lead">{campaign.summary}</p><a className="cfs-primary cfs-action-link" href={campaign.reportUrl} target="_blank" rel="noreferrer" onClick={() => { track('report_opened'); offerFeedback(); }}>Open access report</a></>}
+        <details className="cfs-evidence" onToggle={event => { if (event.currentTarget.open) track('evidence_opened'); }}>
+          <summary>{canEmail ? 'Sources and contact details' : 'Sources and reporting details'}</summary>
+          <p>Reviewed {campaign.checkedAt}</p><p>{canEmail ? campaign.summary : campaign.request}</p>
+          {campaign.recipient && <p>{campaign.recipient.reason}</p>}
+          <ul>{campaign.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul>
+          <p>{campaign.limitations}</p>
+          <label className="cfs-label" htmlFor="cfs-report-link">Report link</label>
+          <input ref={reportLinkField} id="cfs-report-link" className="cfs-input" value={campaign.reportUrl} readOnly />
+          <button className="cfs-link-button" disabled={copyBusy} onClick={() => { void copyReportLink(); }}>Copy report link</button>
+        </details>
+        {manualCopy && <><label className="cfs-label" htmlFor="cfs-manual">Copy the complete email</label><textarea ref={messageField} id="cfs-manual" className="cfs-message" rows={4} readOnly value={completeMessage} /></>}
       </>}
       {feedbackInvitation && view !== 'feedback' && <div className="cfs-feedback-invitation"><p>Was this useful? A quick answer helps us improve.</p><button className="cfs-link-button" onClick={() => openFeedback('usefulness')}>Give feedback</button><button className="cfs-link-button" onClick={() => setFeedbackInvitation(false)}>Not now</button></div>}
       {(error || engineError) && <p className="cfs-error" role="alert">{error || engineError}</p>}
     </div>
-    <footer className="cfs-panel-footer"><button className="cfs-link-button" onClick={() => openFeedback()}>Give feedback</button><button className="cfs-link-button" onClick={hide}>Hide on {campaign.service}</button><p>Feedback is voluntary and sent only when you submit it.</p></footer>
+    <footer className="cfs-panel-footer">
+      {view !== 'feedback' && canEmail && <>
+        <div className="cfs-actions"><button className="cfs-primary" onClick={openDraft} disabled={handoffBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{handoffBusy ? 'Opening…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={() => { void copyMessage(); }} disabled={copyBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{copyBusy ? 'Copying…' : 'Copy email'}</button></div>
+        <p>Review and send in your email app.</p></>}
+      {status && view !== 'feedback' && <div className="cfs-status" role="status">{status}</div>}
+      <div className="cfs-tools"><button className="cfs-link-button" onClick={hide}>Stop reminders for {campaign.service}</button>{view !== 'feedback' && <button className="cfs-link-button" onClick={() => openFeedback()}>Feedback</button>}</div>
+    </footer>
   </section>;
 }
 

@@ -16,7 +16,7 @@ function App() {
   const [firstRunConsent, setFirstRunConsent] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const focusAfterOnboarding = useRef(false);
-  const noticesControl = useRef<HTMLInputElement>(null);
+  const campaignSelect = useRef<HTMLSelectElement>(null);
   const feedbackControl = useRef<HTMLButtonElement>(null);
   function closeFeedback() { setShowFeedback(false); requestAnimationFrame(() => feedbackControl.current?.focus()); }
   const [error, setError] = useState('');
@@ -40,7 +40,7 @@ function App() {
   useEffect(() => {
     if (focusAfterOnboarding.current && telemetry?.firstRunComplete && !busy) {
       focusAfterOnboarding.current = false;
-      noticesControl.current?.focus();
+      campaignSelect.current?.focus();
     }
   }, [telemetry?.firstRunComplete, busy]);
 
@@ -81,7 +81,7 @@ function App() {
       {error && <p className="error" role="alert">{error}</p>}
       {!snapshot ? <p className="popup-section" role="status">Loading your settings…</p> : <>
         {telemetry && !telemetry.firstRunComplete && <section className="popup-section onboarding">
-          <h2>Welcome to the pilot</h2>
+          <h2>Advocate as you browse</h2>
           <p>On Figma, Slack, and Notion, you can review a reported access problem and ask the company to address it. Other services have reports you can explore here.</p>
           <p className="muted">You control every advocacy message. Notices can be hidden or switched off anytime.</p>
           <label className="toggle-row"><span>Share limited usage data (optional)</span><input type="checkbox" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
@@ -90,23 +90,24 @@ function App() {
           <button className="primary" type="button" disabled={busy} onClick={() => { void run(async () => { focusAfterOnboarding.current = true; setTelemetry(await completeFirstRun({ telemetryConsent: firstRunConsent && telemetry.configured })); }, 'You’re ready. Choose a service below or continue browsing.'); }}>Get started</button>
         </section>}
         <section className="popup-section">
-          <label className="toggle-row"><span>Campaign notices enabled</span><input ref={noticesControl} type="checkbox" checked={preferences!.enabled} disabled={busy} onChange={event => { void run(() => updatePilotSettings({ enabled: event.target.checked })); }} /></label>
-          <p className="muted">Quiet opportunities on services you visit. At most 3 notices a day, 30 minutes apart, and once per service in 24 hours.</p>
-        </section>
-        <section className="popup-section">
-          <h2>Explore {campaigns.length} services</h2>
-          <label className="field-label" htmlFor="campaign-select">Choose a service</label>
-          <select id="campaign-select" value={selected.id} onChange={event => { setSelectedId(event.target.value); setShowFeedback(false); setStatus(''); }}>
+          <h2>Choose where to act</h2>
+          <label className="field-label" htmlFor="campaign-select">Service</label>
+          <select ref={campaignSelect} id="campaign-select" value={selected.id} onChange={event => { setSelectedId(event.target.value); setShowFeedback(false); setStatus(''); }}>
             {[true, false].map(hasEmail => <optgroup key={String(hasEmail)} label={hasEmail ? "Contact a company" : "Access reports"}>{campaigns.filter(item => !!item.recipient === hasEmail).map(item => <option key={item.id} value={item.id}>{item.service}</option>)}</optgroup>)}
           </select>
           <span className={`access-status status-${selected.status}`}>{statusLabels[selected.status]}</span>
-          <h3>{selected.title}</h3>
+          <h3>{selected.title}</h3><p className="muted">{selected.noticeText || selected.summary}</p>
           <div className="button-stack">
-            <button type="button" className="primary" disabled={busy || !preferences!.enabled || serviceState?.hidden} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>View campaign on {selected.service}</button>
-            {!preferences!.enabled && <p className="muted">Enable notices above to open an on-page campaign. Evidence reports remain available below.</p>}
+            <button type="button" className="primary" disabled={busy || !preferences!.enabled || serviceState?.hidden} onClick={() => { void run(() => openCampaign(selected.id), `Opening ${selected.service}. The campaign will open on its page.`); }}>{selected.recipient ? 'Review email' : 'Review report'} on {selected.service}</button>
+            {!preferences!.enabled && <p className="muted">Enable notices in Settings and feedback to open an on-page campaign. Evidence reports remain available below.</p>}
             <details className="settings-details" onToggle={event => { if (event.currentTarget.open) void trackLocalEvent(selected.id, 'evidence_opened').catch(() => undefined); }}><summary>Evidence summary</summary><p className="muted">{selected.summary}</p><p className="muted">Checked {selected.checkedAt}. Access can vary by feature and person.</p><a href={selected.reportUrl} onClick={() => { void trackLocalEvent(selected.id, 'report_opened').catch(() => undefined); }} target="_blank" rel="noreferrer">Read current access report</a></details>
             {serviceState?.hidden ? <><p className="muted">Hidden on {selected.service}.</p><button type="button" className="secondary" disabled={busy} onClick={() => { void run(() => restoreService(selected.id), `${selected.service} restored. Use View campaign to open it now.`); }}>Restore {selected.service}</button></> : <button type="button" className="text-button" disabled={busy} onClick={() => { void run(() => updateServiceSettings(selected.id, { hidden: true }), `Hidden on ${selected.service} until you restore it.`); }}>Hide on {selected.service}</button>}
           </div>
+        </section>
+        <details className="popup-options"><summary>Settings and feedback</summary>
+        <section className="popup-section">
+          <label className="toggle-row"><span>Campaign notices enabled</span><input type="checkbox" checked={preferences!.enabled} disabled={busy} onChange={event => { void run(() => updatePilotSettings({ enabled: event.target.checked })); }} /></label>
+          <p className="muted">Quiet opportunities on services you visit. At most 3 notices a day, 30 minutes apart, and once per service in 24 hours.</p>
         </section>
         <details className="popup-section settings-details">
           <summary>Your email signature</summary>
@@ -144,6 +145,7 @@ function App() {
             <div className="save-line"><button type="button" className="secondary" disabled={busy} onClick={() => { void prepareExport(); }}>Prepare export</button><button type="button" className="text-button" disabled={busy} onClick={() => { void run(async () => { const next = await resetMeasurement(); setExportText(''); return next; }, 'Counts cleared. A new observation window starts now if counting is enabled.'); }}>Clear counts</button></div>
             {exportText && <><label className="field-label" htmlFor="measurement-export">Your export</label><textarea id="measurement-export" readOnly value={exportText} rows={7} /><button type="button" className="secondary" onClick={downloadExport}>Download JSON</button><p className="muted">Nothing is shared automatically. You can send this file with your feedback if you choose.</p></>}
           </details>
+        </details>
         </details>
       </>}
       {status && <p className="popup-status" role="status">{status}</p>}

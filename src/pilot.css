@@ -68,3 +68,31 @@ button:disabled { opacity: .65; cursor: wait; }
 
 .cfs-access-status { color: #28503c; font-size: 14px; font-weight: 650; margin: -6px 0 16px; }
 .cfs-access-status span { display: block; color: #52645a; font-weight: 400; margin-top: 3px; }
+
+/* A compact notice opens onto a letter with a stable row of delivery actions. */
+.cfs-notice, .cfs-panel { font-family: "Source Sans 3", -apple-system, "Segoe UI", sans-serif; color: #172f28; border-color: #adc6ba; box-shadow: 0 7px 28px #123f2926; }
+.cfs-notice { width: 324px; border-inline-start: 4px solid #006a4e; padding: 12px 16px 14px; }
+.cfs-notice h2 { margin: 7px 0; }
+.cfs-notice .cfs-primary { width: auto; display: inline-block; padding: 8px 14px; font-size: 14px; }
+.cfs-notice .cfs-hide-link { display: inline-block; margin: 0 0 0 12px; }
+.cfs-panel { width: 432px; }
+.cfs-panel-header { padding: 7px 16px; background: #edf5f0; }
+.cfs-panel-body { padding: 16px 18px; }
+.cfs-panel h2 { margin-bottom: 6px; font-size: 22px; }
+.cfs-intro { margin-bottom: 13px; color: #4b6257; font-size: 14px; }
+.cfs-letter { border: 1px solid #c0d0c7; border-radius: 8px; padding: 12px 14px; }
+.cfs-envelope { margin: 0 0 9px; padding-bottom: 9px; border-bottom: 1px solid #dbe6de; font-size: 14px; }
+.cfs-envelope div { display: grid; grid-template-columns: 50px minmax(0,1fr); gap: 8px; padding: 3px 0; }
+.cfs-envelope dt { color: #50685a; }
+.cfs-envelope dd { margin: 0; overflow-wrap:anywhere; }
+.cfs-message { min-height: 6rem; max-height: 35dvh; background: #fff; border-color: #afc4ba; padding: 8px 10px; line-height: 1.45; }
+.cfs-signature { margin: 9px 0 0; font-size: 13px; color: #365447; }
+.cfs-signature summary { cursor: pointer; overflow-wrap:anywhere; }
+.cfs-signature[open] summary { margin-bottom: 8px; }
+.cfs-evidence { border: 0; margin: 12px 0 0; padding: 0; font-size: 14px; }
+.cfs-panel-footer { display:block; padding: 12px 18px; max-height: 45dvh; overflow-y: auto; }
+.cfs-actions { margin: 0 0 5px; grid-template-columns: 3fr 2fr; }
+.cfs-actions button { font-size: 14px; padding: 8px; }
+.cfs-primary { background: #006a4e; border-color: #006a4e; }
+.cfs-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.cfs-tools button { font-size: 13px; }
