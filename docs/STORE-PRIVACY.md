@@ -1,4 +1,10 @@
-# Click for Syria BETA 1.5.0
+# Click for Syria BETA 1.5.1
+
+## Publication status, December 8, 2026
+
+The current notice is published at https://www.clickforsyria.com/privacy.html. An unauthenticated request returned the exact bytes of `dist/privacy.html` in release 1.5.1 (SHA-256 `4b99041889897562e5c5079b9fc93bdbfe22618bfdac6f5a29cbdb3e2349aafb`). The old pilot privacy URL serves the same notice.
+
+The inspected Chrome Web Store publisher account had zero items. No dashboard disclosure fields or certifications have been submitted or verified. The text below is a handoff for the listing, not a claim that a store submission is complete.
 
 ## Short store description
 
@@ -13,12 +19,41 @@ Feedback is optional. If you separately agree and send it, Faris can read your a
 
 ## Privacy practices and permissions
 
-Describe the stored preferences, optional signature and local counts, voluntary feedback, pseudonymous user activity and email handoff in the dashboard using the categories and definitions shown there. Include text people can type into feedback. Use the hosted beta privacy notice as the privacy policy URL once it is live. An extension-internal link alone cannot serve reviewers who have not installed it.
+Describe the stored preferences, optional signature and local counts, voluntary feedback, pseudonymous user activity and email handoff in the dashboard using the categories and definitions shown there. Include text people can type into feedback. Use `https://www.clickforsyria.com/privacy.html` as the privacy policy URL. An extension-internal link alone cannot serve reviewers who have not installed it.
 
 - Storage keeps user settings, cooldowns, optional local counts, consent choices, deletion references, and submitted items waiting for delivery.
 - Alarms retry queued submissions and wake only when daily totals await closing or delivery. The extension requests access to the configured US PostHog endpoint for consented actions and submitted feedback.
 - Named service domains allow the extension to recognize supported pages and show campaign notices. The catalog, user interface and executable scripts ship in the package.
 - Only make dashboard certifications that match actual operations, including any other tools used to store, export or read participant data.
+
+## Dashboard field handoff
+
+Single purpose: Help people review reported access restrictions affecting Syria and prepare a message or open an access-report route for a supported service. Users review each draft and decide whether to send it.
+
+Privacy policy URL: https://www.clickforsyria.com/privacy.html
+
+Remote code: No. The catalog, interface and executable code ship in the package. The PostHog request sends consented records; it does not download code to execute.
+
+Permission justifications:
+
+| Permission | Justification |
+| --- | --- |
+| storage | Save notice preferences, optional signatures and local counts, consent choices, deletion references, and pending submissions on the device. |
+| alarms | Retry authorized submissions and deliver pending daily totals after the observation date closes. No browsing heartbeat is sent. |
+| Named service hosts | Match supported hostnames locally and display the extension's access notice and action interface on those pages. |
+| us.i.posthog.com | Send optional, consented daily action totals and pilot-task records, and separately consented feedback, over HTTPS. |
+
+Data-category review for the dashboard:
+
+| Handling in 1.5.1 | Disclosure to carry into the corresponding dashboard category |
+| --- | --- |
+| Optional signature, user-entered feedback, installation and submission references | Account for identifying information and persistent identifiers. The installation reference is pseudonymous; do not describe the extension as collecting no user data. A signature stays local unless the user hands a draft to Gmail. |
+| Edited advocacy drafts and submitted feedback | Disclose user-provided communications. Gmail receives draft text on the user's handoff; PostHog receives only explicitly submitted feedback text, never advocacy drafts. |
+| Supported hostname matching and optional per-service local counts | Disclose local browsing-related handling. No URLs, domains or automatic exposure records enter usage uploads. |
+| Daily tool-action totals and optional pilot-task records | Disclose user activity with opt-in consent, coarse dates, release/consent metadata and an installation reference. |
+| IP/network metadata received while processing requests | Preserve the notice's explanation. GeoIP enrichment is disabled, but this does not hide the network address from providers. Check the dashboard's current location/IP definition when selecting categories. |
+
+These are mappings from the inspected implementation. Confirm the exact checkbox definitions after a store item exists. Local-only handling still requires disclosure under [Google's user-data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq); the [dashboard guide](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) requires the listing and policy to agree. The extension does not intentionally collect passwords, authentication cookies, payment details, health data or page contents. Broad host permissions are not evidence that those data are collected. Do not make an account-wide certification without checking actual operations.
 
 ## Reviewer walkthrough
 
@@ -26,7 +61,7 @@ Install the store ZIP, open the toolbar and leave usage sharing off on the welco
 
 ## Before public distribution
 
-1. Publish the website changes and open the public privacy URL while signed out. Confirm it displays the 1.5.0 notice, and enter that URL in the store dashboard.
+1. Enter the published privacy URL in the store dashboard and compare the saved disclosures with this document. Publication and unauthenticated access were verified for 1.5.1; the collection contract remains the one introduced in 1.5.0.
 2. Verify who controls the data, who has PostHog access, the active retention settings and IP handling. Verify the applicable processor agreements and transfer arrangements for the regions you enable.
 3. Test the access and deletion workflow with a synthetic analytics reference and a feedback reference, including older records and exports. Record the result. Treat emailed data requests independently of whether someone opts out.
 4. Confirm the intended tester regions and age range. Linked actions or feedback can suggest political opinions in this context. Obtain jurisdiction-specific legal advice on sensitive data, children and transfers where applicable.

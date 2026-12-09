@@ -1,4 +1,4 @@
--- Proposed endpoint update. Existing website file is untouched.
+-- Public endpoint v2: schema-2 daily totals and explicitly labeled legacy actions.
 -- Keep explicitly labeled legacy actions; deduplicate summaries before summing counts.
 WITH actions AS (
     SELECT uuid, distinct_id
@@ -11,7 +11,7 @@ WITH actions AS (
       AND distinct_id != ''
       AND event IN ('draft_launch_requested', 'message_copied', 'report_opened', 'report_link_copied')
 ), summary_actions AS (
-    SELECT uuid, argMax(distinct_id, timestamp) AS distinct_id,
+    SELECT uuid, argMax(distinct_id, timestamp) AS supporter_id,
         max(toInt(properties.count_draft_launch_requested)
           + toInt(properties.count_message_copied)
           + toInt(properties.count_report_opened)
@@ -36,9 +36,9 @@ WITH actions AS (
 ), activity AS (
     SELECT uuid, distinct_id, 1 AS action_count FROM actions
     UNION ALL
-    SELECT uuid, distinct_id, action_count FROM summary_actions WHERE action_count > 0
+    SELECT uuid, supporter_id, action_count FROM summary_actions WHERE action_count > 0
 ), unique_activity AS (
-    SELECT uuid, max(distinct_id) AS distinct_id, max(action_count) AS action_count
+    SELECT uuid, max(distinct_id) AS supporter_id, max(action_count) AS action_count
     FROM activity GROUP BY uuid
 ), ratings AS (
     SELECT
@@ -58,7 +58,7 @@ WITH actions AS (
     GROUP BY submission_id
 )
 SELECT
-    (SELECT uniqExact(distinct_id) FROM unique_activity) AS supporters,
+    (SELECT uniqExact(supporter_id) FROM unique_activity) AS supporters,
     (SELECT coalesce(sum(action_count), 0) FROM unique_activity) AS actions,
     (SELECT count() FROM ratings WHERE rating IN ('4', '5')) AS helpful,
     (SELECT count() FROM ratings) AS responses,
