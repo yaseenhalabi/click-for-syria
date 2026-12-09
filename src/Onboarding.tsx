@@ -81,6 +81,10 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
     {step === 'privacy' && <>
       <h2 ref={heading} tabIndex={-1}>Ready to try it on a website?</h2>
       <p>We’ll open Figma so you can see CFS in context. Look for the notice or corner button. You don’t need to sign in or send an email.</p>
+      <div className="onboarding-actions"><button className="secondary" disabled={busy} onClick={() => setStep('survey')}>Back</button><button className="primary" disabled={busy} onClick={() => { void finish(figma); }}>Try it on Figma</button></div>
+      <p className="muted">{consent ? 'Optional usage sharing is selected.' : 'Usage sharing is off.'} You can change this below or in Settings.</p>
+      {error && <p className="onboarding-error" role="alert">{error}</p>}
+      <div className="onboarding-links"><button className="text-button" disabled={busy} onClick={() => { void finish(); }}>I’ll try it later</button><button className="text-button" disabled={busy} onClick={() => setStep('websites')}>See supported websites</button></div>
       <div className="onboarding-sharing">
         <h3>Help improve Click for Syria</h3>
         <p className="muted">Optional usage sharing helps us understand which action tools work and where people get stuck. Please review what is shared below.</p>
@@ -89,9 +93,6 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
         <p className="muted" role="status">{consent ? 'Usage sharing is selected. You can turn it off in Settings.' : 'Not selected. Usage sharing will stay off. All features still work.'}</p>
         {!telemetry.configured && <p className="muted">Usage sharing is not configured in this build. You can still use all the action tools.</p>}
       </div>
-      <div className="onboarding-actions"><button className="secondary" disabled={busy} onClick={() => setStep('survey')}>Back</button><button className="primary" disabled={busy} onClick={() => { void finish(figma); }}>Try it on Figma</button></div>
-      <p className="muted">Opens figma.com in a new tab. Nothing is sent automatically.</p>
-      <div className="onboarding-links"><button className="text-button" disabled={busy} onClick={() => { void finish(); }}>I’ll try it later</button><button className="text-button" disabled={busy} onClick={() => setStep('websites')}>See supported websites</button></div>
     </>}
     {step === 'websites' && <>
       <h2 ref={heading} tabIndex={-1}>See where CFS works</h2>
@@ -109,6 +110,6 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
       <p role="status">Usage sharing is {consent && telemetry.configured ? 'on' : 'off'}. You can change this in Settings.</p>
       <button className="secondary" onClick={onOpenMenu}>Open extension menu</button>
     </>}
-    {error && <p className="onboarding-error" role="alert">{error}</p>}
+    {error && step !== 'privacy' && <p className="onboarding-error" role="alert">{error}</p>}
   </section>;
 }

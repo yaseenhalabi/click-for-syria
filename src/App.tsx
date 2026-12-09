@@ -134,13 +134,13 @@ function App() {
         {ready && screen === 'pilot' && <PilotTaskFlow telemetry={telemetry} signature={preferences!.name} onStatus={setTelemetry} onFeedback={() => navigate('feedback')} />}
         {ready && screen === 'home' && <section className="popup-section">
           <h2 tabIndex={-1}>Choose a company to email</h2>
-          <button className="text-button" onClick={() => navigate('pilot')}>Optional pilot task</button>
           <p className="muted">Ask a company to expand access in Syria. Pick one to review its access report and edit an email.</p>
-          {current && !query.trim() && <button className="current-service" onClick={() => showDraft(current.id)}><span>On this site</span>Email {current.service} →</button>}
+          {current && !query.trim() && <button className="current-service" onClick={() => showDraft(current.id)}><span>On this site</span>Email {current.service}</button>}
           <label className="field-label" htmlFor="company-search">Find a company</label>
           <input type="search" id="company-search" value={query} placeholder="Search companies" onChange={event => setQuery(event.target.value)} />
           <ul className="company-list">{matches.map(item => <li key={item.id}><button onClick={() => showDraft(item.id)}><span>{item.service}</span><small>{statusLabels[item.status]}</small><span aria-hidden="true">›</span></button></li>)}</ul>
           {!matches.length && <p role="status">No companies match “{query}”. <button className="text-button" onClick={() => setQuery('')}>Clear search</button></p>}
+          <button className="text-button" onClick={() => navigate('pilot')}>Optional pilot task</button>
         </section>}
         {ready && screen === 'draft' && <>
           <button className="back-home" onClick={() => navigate('home')}>← All companies</button>

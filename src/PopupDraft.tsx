@@ -47,10 +47,14 @@ export default function PopupDraft({ campaign, body, signature, onEdit, taskId }
     <label className="field-label" htmlFor="draft-body">Your message</label>
     <textarea id="draft-body" rows={6} value={body} onChange={event => { onEdit(event.target.value); setStatus(''); }} />
     {signature && <p className="muted">Signed as {signature}</p>}
-    <div className="draft-actions"><button className="primary" disabled={!body.trim()} onClick={openGmail}>Open Gmail draft</button>
-    <button className="secondary" disabled={!body.trim()} onClick={copy}>Copy email</button></div>
-    <p className="muted draft-hint">Opening a draft shares the recipient, subject, edited message and any signature with Gmail. You choose whether to send it.</p>
-    {status && <p role="status">{status}</p>}
+    <footer className="draft-delivery">
+      <div className="draft-actions">
+        <button className="primary" disabled={!body.trim()} onClick={openGmail}>Open Gmail draft</button>
+        <button className="secondary" disabled={!body.trim()} onClick={copy}>Copy email</button>
+      </div>
+      <p className="muted draft-hint">Opening a draft shares the recipient, subject, edited message and any signature with Gmail. You choose whether to send it.</p>
+      {status && <p role="status">{status}</p>}
+    </footer>
     {manualCopy && <textarea ref={copyField} aria-label="Complete email to copy" readOnly value={email.text} />}
   </section>;
 }

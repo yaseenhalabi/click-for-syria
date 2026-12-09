@@ -106,7 +106,7 @@ button:disabled { opacity: .65; cursor: wait; }
 @media (max-width: 480px) { .cfs-notice.cfs-above-logo { right: 12px; bottom: 80px; max-height: calc(100dvh - 92px); } .cfs-launcher { right: 12px; bottom: 12px; } }
 
 .cfs-launch-close { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid #bbcfc2; border-radius: 50%; background: #fff; color: #294337; font: 20px/1 system-ui, sans-serif; cursor: pointer; opacity: 0; pointer-events: none; box-shadow: 0 2px 6px #0002; }
-.cfs-launch-button:hover + .cfs-launch-close, .cfs-launch-close:hover { opacity: 1; pointer-events: auto; }
+.cfs-launch-button:hover + .cfs-launch-close, .cfs-launch-close:hover, .cfs-launch-close:focus-visible { opacity: 1; pointer-events: auto; }
 .cfs-dismiss-options { position: absolute; right: 0; bottom: 74px; width: 280px; max-width: calc(100vw - 40px); box-sizing: border-box; padding: 8px; border: 1px solid #bbcfc2; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #143a2526; }
 .cfs-dismiss-options h3 { margin: 4px 8px 8px; font-size: 13px; font-weight: 600; color: #50645a; }
 .cfs-dismiss-options button { display: block; width: 100%; padding: 10px 8px; border: 0; border-radius: 6px; background: transparent; color: #192a24; font: 14px/1.4 system-ui, sans-serif; text-align: left; cursor: pointer; }

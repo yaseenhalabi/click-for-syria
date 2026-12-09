@@ -1,0 +1,976 @@
+[
+  {
+    "id": "figma-syria-access-2026-12",
+    "service": "Figma",
+    "domains": [
+      "figma.com"
+    ],
+    "serviceUrl": "https://www.figma.com/",
+    "title": "Ask Figma to review account access in Syria",
+    "summary": "People in Syria have reported being unable to sign up or sign in to Figma. A working landing page does not establish access to the design tool.",
+    "request": "Ask Figma to review the reported sign-up and sign-in failures and restore access for eligible users.",
+    "checkedAt": "December 3, 2026",
+    "recipient": {
+      "name": "Figma legal team",
+      "email": "legal@figma.com",
+      "reason": "Figma publishes this legal contact for its German entity. We are asking the team to clarify eligibility and route the access request for review; delivery and a reply are not guaranteed.",
+      "sourceUrl": "https://www.figma.com/legal/impressum/"
+    },
+    "sources": [
+      {
+        "label": "Figma legal contact",
+        "url": "https://www.figma.com/legal/impressum/"
+      },
+      {
+        "label": "Figma Terms of Service",
+        "url": "https://www.figma.com/legal/tos/"
+      },
+      {
+        "label": "Unblock Syria: Figma access reports",
+        "url": "https://unblocksyria.com/en/services/figma"
+      }
+    ],
+    "limitations": "Unblock Syria reports failed sign-up and sign-in checks on September 19, 2026, and a working landing page on October 22, 2026. Its entry was updated November 26. We have not independently tested access from Syria. Figma's general terms do not settle current Syria-specific eligibility. Beneficiary review of this pilot is pending.",
+    "emailSubject": "Please review Figma sign-up and sign-in access in Syria",
+    "emailBody": "Hello Figma legal team,\n\nCould you route this request to the team responsible for account access? Please review the reported sign-up and sign-in failures in Syria and restore access for eligible users. If restrictions still apply, please publish the current eligibility rules.\n\nUnblock Syria recorded failed account checks in September and a working landing page in October. Could your team confirm what users can access today?\nhttps://unblocksyria.com/en/services/figma\n\nThank you.",
+    "noticeText": "Ask Figma to restore account access for eligible users.",
+    "status": "blocked",
+    "category": "Design",
+    "evidenceUpdatedAt": "2026-11-26",
+    "reportUrl": "https://unblocksyria.com/en/services/figma",
+    "alertTitle": "Did you know Figma sign-ups have been reported blocked in Syria?"
+  },
+  {
+    "id": "chatgpt",
+    "service": "ChatGPT",
+    "domains": [
+      "chatgpt.com",
+      "openai.com"
+    ],
+    "serviceUrl": "https://chatgpt.com/",
+    "status": "blocked",
+    "category": "AI",
+    "evidenceUpdatedAt": "2026-12-03",
+    "summary": "Unblock Syria records failed ChatGPT web access on September 16 and Android use on September 29, 2026. Syria is absent from OpenAI’s published supported-country list checked December 4.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask ChatGPT to review access in Syria",
+    "request": "Please review the reported web and Android access failures in Syria and expand access for eligible users.",
+    "reportUrl": "https://unblocksyria.com/en/services/chatgpt",
+    "sources": [
+      {
+        "label": "Unblock Syria: ChatGPT access reports",
+        "url": "https://unblocksyria.com/en/services/chatgpt"
+      },
+      {
+        "label": "OpenAI supported countries",
+        "url": "https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories"
+      },
+      {
+        "label": "ChatGPT published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.openai.chatgpt"
+      }
+    ],
+    "limitations": "The OpenAI domain is included to surface this ChatGPT report; it does not mean every public OpenAI page is inaccessible. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask OpenAI to review web and mobile access.",
+    "recipient": {
+      "name": "ChatGPT team",
+      "email": "support@openai.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.openai.chatgpt",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review ChatGPT access in Syria",
+    "emailBody": "Hello ChatGPT team,\n\nPlease review the reported web and Android access failures in Syria and expand access for eligible users.\n\nUnblock Syria records failed ChatGPT web access on September 16 and Android use on September 29, 2026. Syria is absent from OpenAI’s published supported-country list checked December 4. The dated report is here: https://unblocksyria.com/en/services/chatgpt\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know people in Syria have reported being blocked from ChatGPT?"
+  },
+  {
+    "id": "claude",
+    "service": "Claude",
+    "domains": [
+      "claude.ai",
+      "claude.com",
+      "anthropic.com"
+    ],
+    "serviceUrl": "https://claude.ai/",
+    "status": "blocked",
+    "category": "AI",
+    "evidenceUpdatedAt": "2026-12-01",
+    "summary": "Unblock Syria records failed Claude use and account access on November 25, 2026. Anthropic’s supported-regions policy, effective November 12, does not list Syria.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Claude to review access in Syria",
+    "request": "Please route this request to the team responsible for Claude availability. Could they review account eligibility in Syria and publish a path to access for eligible users?",
+    "reportUrl": "https://unblocksyria.com/en/services/claude",
+    "sources": [
+      {
+        "label": "Unblock Syria: Claude access reports",
+        "url": "https://unblocksyria.com/en/services/claude"
+      },
+      {
+        "label": "Anthropic supported-regions policy",
+        "url": "https://www.anthropic.com/legal/supported-regions"
+      },
+      {
+        "label": "Claude published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.anthropic.claude"
+      }
+    ],
+    "limitations": "Anthropic’s company website is included as an entry point to this Claude report; a working marketing page does not establish product access. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Anthropic to review access to Claude accounts.",
+    "recipient": {
+      "name": "Claude team",
+      "email": "support+android@anthropic.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.anthropic.claude",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Claude access in Syria",
+    "emailBody": "Hello Claude team,\n\nPlease route this request to the team responsible for Claude availability. Could they review account eligibility in Syria and publish a path to access for eligible users?\n\nUnblock Syria records failed Claude use and account access on November 25, 2026. Anthropic’s supported-regions policy, effective November 12, does not list Syria. The dated report is here: https://unblocksyria.com/en/services/claude\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know people in Syria have reported being unable to use Claude?"
+  },
+  {
+    "id": "gemini",
+    "service": "Google Gemini",
+    "domains": [
+      "gemini.google.com"
+    ],
+    "serviceUrl": "https://gemini.google.com/",
+    "status": "partial",
+    "category": "AI",
+    "evidenceUpdatedAt": "2026-12-03",
+    "summary": "A December 2, 2026 report found Gemini chat, image generation, downloads, and free-tier use working in Syria. Paid-plan access remains reported as restricted.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Google Gemini to review access in Syria",
+    "request": "Please review access to paid Gemini plans from Syria and publish which upgrade options are available to eligible users.",
+    "reportUrl": "https://unblocksyria.com/en/services/google-gemini",
+    "sources": [
+      {
+        "label": "Unblock Syria: Google Gemini access reports",
+        "url": "https://unblocksyria.com/en/services/google-gemini"
+      },
+      {
+        "label": "Google Gemini published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.bard"
+      }
+    ],
+    "limitations": "This is a report about particular Gemini features, not a claim that all Google services are blocked. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Free chat worked in the cited test. Ask Google to review paid upgrades.",
+    "recipient": {
+      "name": "Google Gemini team",
+      "email": "apps-help@google.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.google.android.apps.bard",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Google Gemini access in Syria",
+    "emailBody": "Hello Google Gemini team,\n\nPlease review access to paid Gemini plans from Syria and publish which upgrade options are available to eligible users.\n\nA December 2, 2026 report found Gemini chat, image generation, downloads, and free-tier use working in Syria. Paid-plan access remains reported as restricted. The dated report is here: https://unblocksyria.com/en/services/google-gemini\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know people in Syria have reported trouble upgrading Gemini?"
+  },
+  {
+    "id": "slack",
+    "service": "Slack",
+    "domains": [
+      "slack.com"
+    ],
+    "serviceUrl": "https://slack.com/",
+    "status": "blocked",
+    "category": "Productivity",
+    "evidenceUpdatedAt": "2026-11-26",
+    "summary": "Unblock Syria records a location-based block on Slack on September 29, 2026, preventing access to the workspace and account routes.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Slack to review access in Syria",
+    "request": "Could you review the reported location block on Slack? If people in Syria are eligible to use Slack, please restore their ability to create accounts and join workspaces. If a restriction still applies, please explain which features it covers.",
+    "reportUrl": "https://unblocksyria.com/en/services/slack",
+    "sources": [
+      {
+        "label": "Unblock Syria: Slack access reports",
+        "url": "https://unblocksyria.com/en/services/slack"
+      },
+      {
+        "label": "Slack published contact",
+        "url": "https://slack.com/intl/de-de/kontakt-impressum"
+      }
+    ],
+    "limitations": "These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Slack to review the location block on accounts and workspaces.",
+    "recipient": {
+      "name": "Slack support team",
+      "email": "feedback@slack.com",
+      "sourceUrl": "https://slack.com/intl/de-de/kontakt-impressum",
+      "reason": "Slack publishes this contact for non-privacy topics. We are asking for clarification and routing to the appropriate access-review team; delivery and a reply are not guaranteed."
+    },
+    "emailSubject": "Please review Slack access in Syria",
+    "emailBody": "Hello Slack support team,\n\nCould you review the reported location block on Slack? If people in Syria are eligible to use Slack, please restore their ability to create accounts and join workspaces. If a restriction still applies, please explain which features it covers.\n\nUnblock Syria records a location-based block on September 29, 2026, preventing access to Slack. The dated report is here: https://unblocksyria.com/en/services/slack\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Slack has been reported blocked in Syria?"
+  },
+  {
+    "id": "udemy",
+    "service": "Udemy",
+    "domains": [
+      "udemy.com"
+    ],
+    "serviceUrl": "https://www.udemy.com/",
+    "status": "blocked",
+    "category": "Education",
+    "evidenceUpdatedAt": "2026-11-30",
+    "summary": "Unblock Syria records failed site and course access on October 8, 2026. Its November update reports a support reply saying restrictions remain under review, without a change to access.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Udemy to review access in Syria",
+    "request": "Please forward this to the team responsible for regional availability. Could they review the reported restrictions on course access from Syria and restore access wherever possible?",
+    "reportUrl": "https://unblocksyria.com/en/services/udemy",
+    "sources": [
+      {
+        "label": "Unblock Syria: Udemy access reports",
+        "url": "https://unblocksyria.com/en/services/udemy"
+      },
+      {
+        "label": "Udemy published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.udemy.android"
+      }
+    ],
+    "limitations": "These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Udemy to review course access.",
+    "recipient": {
+      "name": "Udemy team",
+      "email": "android@udemy.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.udemy.android",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Udemy access in Syria",
+    "emailBody": "Hello Udemy team,\n\nPlease forward this to the team responsible for regional availability. Could they review the reported restrictions on course access from Syria and restore access wherever possible?\n\nUnblock Syria records failed site and course access on October 8, 2026. Its November update reports a support reply saying restrictions remain under review, without a change to access. The dated report is here: https://unblocksyria.com/en/services/udemy\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know learners in Syria have reported being unable to access Udemy courses?"
+  },
+  {
+    "id": "coursera",
+    "service": "Coursera",
+    "domains": [
+      "coursera.org"
+    ],
+    "serviceUrl": "https://www.coursera.org/",
+    "status": "blocked",
+    "category": "Education",
+    "evidenceUpdatedAt": "2026-11-23",
+    "summary": "Unblock Syria records course and account access blocked by a restriction page on October 8, 2026. Its later update reports escalation to support, not restored access.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Coursera to review access in Syria",
+    "request": "Could you route this to the team handling course availability? Please review the reported restriction page and restore course and account access for eligible learners in Syria.",
+    "reportUrl": "https://unblocksyria.com/en/services/coursera",
+    "sources": [
+      {
+        "label": "Unblock Syria: Coursera access reports",
+        "url": "https://unblocksyria.com/en/services/coursera"
+      },
+      {
+        "label": "Coursera published contact",
+        "url": "https://play.google.com/store/apps/details?id=org.coursera.android"
+      }
+    ],
+    "limitations": "These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Coursera to review access to courses and accounts.",
+    "recipient": {
+      "name": "Coursera team",
+      "email": "coursera-android@coursera.org",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=org.coursera.android",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Coursera access in Syria",
+    "emailBody": "Hello Coursera team,\n\nCould you route this to the team handling course availability? Please review the reported restriction page and restore course and account access for eligible learners in Syria.\n\nUnblock Syria records course and account access blocked by a restriction page on October 8, 2026. Its later update reports escalation to support, not restored access. The dated report is here: https://unblocksyria.com/en/services/coursera\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know learners in Syria have reported being blocked from Coursera?"
+  },
+  {
+    "id": "paypal",
+    "service": "PayPal",
+    "domains": [
+      "paypal.com"
+    ],
+    "serviceUrl": "https://www.paypal.com/",
+    "status": "blocked",
+    "category": "Payments",
+    "evidenceUpdatedAt": "2026-10-23",
+    "summary": "Unblock Syria records a site block on August 31, 2026, and Syria missing from the sign-up residence list on September 7.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask PayPal to review access in Syria",
+    "request": "Please review registration availability for people living in Syria and explain the eligibility criteria and any planned changes.",
+    "reportUrl": "https://unblocksyria.com/en/services/paypal",
+    "sources": [
+      {
+        "label": "Unblock Syria: PayPal access reports",
+        "url": "https://unblocksyria.com/en/services/paypal"
+      },
+      {
+        "label": "PayPal published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.paypal.android.p2pmobile"
+      }
+    ],
+    "limitations": "Payment and payout were not separately tested in that record. This is access information, not financial advice or a way around account requirements. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask PayPal to review registration eligibility.",
+    "recipient": {
+      "name": "PayPal team",
+      "email": "app-feedback@paypal.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.paypal.android.p2pmobile",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review PayPal access in Syria",
+    "emailBody": "Hello PayPal team,\n\nPlease review registration availability for people living in Syria and explain the eligibility criteria and any planned changes.\n\nUnblock Syria records a site block on August 31, 2026, and Syria missing from the sign-up residence list on September 7. The dated report is here: https://unblocksyria.com/en/services/paypal\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Syria was missing from PayPal’s sign-up country list in a reported test?"
+  },
+  {
+    "id": "apple-app-store",
+    "service": "Apple App Store",
+    "domains": [
+      "apps.apple.com"
+    ],
+    "serviceUrl": "https://apps.apple.com/",
+    "status": "partial",
+    "category": "Education",
+    "evidenceUpdatedAt": "2026-11-06",
+    "summary": "Reports differ by App Store feature: sign-in and some downloads worked on October 18, 2026, while an October 22 download showed a country restriction and payment was reported failing.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Apple App Store to review access in Syria",
+    "request": "Please route this request to App Store availability. Could the team review the reported country restriction on some downloads and publish which downloads and payment options work for customers in Syria?",
+    "reportUrl": "https://unblocksyria.com/en/services/apple-app-store",
+    "sources": [
+      {
+        "label": "Unblock Syria: Apple App Store access reports",
+        "url": "https://unblocksyria.com/en/services/apple-app-store"
+      },
+      {
+        "label": "Apple App Store published contact",
+        "url": "https://www.apple.com/de/contact/"
+      }
+    ],
+    "limitations": "The matched domain is the App Store’s web entry point. This does not establish the availability of other Apple services or every app. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Apple to review download and billing availability.",
+    "recipient": {
+      "name": "Apple App Store team",
+      "email": "contactus.de@euro.apple.com",
+      "sourceUrl": "https://www.apple.com/de/contact/",
+      "reason": "Apple lists this regional corporate contact. The draft asks for routing to App Store availability."
+    },
+    "emailSubject": "Please review Apple App Store access in Syria",
+    "emailBody": "Hello Apple App Store team,\n\nPlease route this request to App Store availability. Could the team review the reported country restriction on some downloads and publish which downloads and payment options work for customers in Syria?\n\nReports differ by App Store feature: sign-in and some downloads worked on October 18, 2026, while an October 22 download showed a country restriction and payment was reported failing. The dated report is here: https://unblocksyria.com/en/services/apple-app-store\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know some App Store downloads have been reported restricted in Syria?"
+  },
+  {
+    "id": "gitlab",
+    "service": "GitLab",
+    "domains": [
+      "gitlab.com"
+    ],
+    "serviceUrl": "https://gitlab.com/",
+    "status": "blocked",
+    "category": "Development",
+    "evidenceUpdatedAt": "2026-11-26",
+    "summary": "Unblock Syria records gitlab.com blocked on Syrian fixed and mobile connections on September 13, 2026, while the public about.gitlab.com page loaded.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask GitLab to review access in Syria",
+    "request": "Could the Contributor Success team publish how contributors located in Syria can participate today, and route the reported GitLab.com access restriction to the team that reviews service availability?",
+    "reportUrl": "https://unblocksyria.com/en/services/gitlab",
+    "sources": [
+      {
+        "label": "Unblock Syria: GitLab access reports",
+        "url": "https://unblocksyria.com/en/services/gitlab"
+      },
+      {
+        "label": "GitLab published contact",
+        "url": "https://about.gitlab.com/community/contribute/"
+      }
+    ],
+    "limitations": "A working company page is not evidence that repositories or account flows work. Sign-up and sign-in were not separately verified. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask GitLab how contributors in Syria can participate.",
+    "recipient": {
+      "name": "GitLab team",
+      "email": "contributors@gitlab.com",
+      "sourceUrl": "https://about.gitlab.com/community/contribute/",
+      "reason": "GitLab lists this address for its Contributor Success team. The request concerns access for contributors."
+    },
+    "emailSubject": "Please review GitLab access in Syria",
+    "emailBody": "Hello GitLab team,\n\nCould the Contributor Success team publish how contributors located in Syria can participate today, and route the reported GitLab.com access restriction to the team that reviews service availability?\n\nUnblock Syria records gitlab.com blocked on Syrian fixed and mobile connections on September 13, 2026, while the public about.gitlab.com page loaded. The dated report is here: https://unblocksyria.com/en/services/gitlab\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know contributors in Syria have reported being blocked from GitLab.com?"
+  },
+  {
+    "id": "notion",
+    "service": "Notion",
+    "domains": [
+      "notion.com",
+      "notion.so"
+    ],
+    "serviceUrl": "https://www.notion.com/",
+    "status": "blocked",
+    "category": "Productivity",
+    "evidenceUpdatedAt": "2026-11-26",
+    "summary": "Unblock Syria records blocked Notion site and account access on October 1, 2026, and app.notion.com failing on October 2.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Notion to review access in Syria",
+    "request": "Could you review the reported problems reaching Notion and accessing accounts from Syria? If users there are eligible, please restore access. If a restriction still applies, please publish the current access rules.",
+    "reportUrl": "https://unblocksyria.com/en/services/notion",
+    "sources": [
+      {
+        "label": "Unblock Syria: Notion access reports",
+        "url": "https://unblocksyria.com/en/services/notion"
+      },
+      {
+        "label": "Notion published contact",
+        "url": "https://app.notion.com/terms"
+      }
+    ],
+    "limitations": "These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Notion to restore account access for eligible users.",
+    "recipient": {
+      "name": "Notion team",
+      "email": "team@makenotion.com",
+      "sourceUrl": "https://app.notion.com/terms",
+      "reason": "Notion publishes this general questions contact in its terms center. We are asking for current eligibility guidance and routing; delivery and a reply are not guaranteed."
+    },
+    "emailSubject": "Please review Notion access in Syria",
+    "emailBody": "Hello Notion team,\n\nCould you review the reported problems reaching Notion and accessing accounts from Syria? If users there are eligible, please restore access. If a restriction still applies, please publish the current access rules.\n\nUnblock Syria records failed site and account access on October 1, 2026, and app.notion.com access on October 2. The dated report is here: https://unblocksyria.com/en/services/notion\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Notion has been reported blocked in Syria?"
+  },
+  {
+    "id": "github",
+    "service": "GitHub",
+    "domains": [
+      "github.com"
+    ],
+    "serviceUrl": "https://github.com/",
+    "status": "partial",
+    "category": "Development",
+    "evidenceUpdatedAt": "2026-11-08",
+    "summary": "Public repository cloning and signed-in use were reported working in February 2026. A release-file download timed out on November 7, and paid/private-feature restrictions were reported earlier.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask GitHub to review access in Syria",
+    "request": "Could the developer policy team clarify access to paid features and private repositories for developers in Syria and review the restrictions described in the linked report?",
+    "reportUrl": "https://unblocksyria.com/en/services/github",
+    "sources": [
+      {
+        "label": "Unblock Syria: GitHub access reports",
+        "url": "https://unblocksyria.com/en/services/github"
+      },
+      {
+        "label": "GitHub published contact",
+        "url": "https://github.com/github/innovationgraph/blob/main/docs/datasheet.md"
+      }
+    ],
+    "limitations": "One failed release download does not establish a country-wide cause. This record does not cover every GitHub product, including Copilot. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Public repositories worked in testing. Ask about paid and private features.",
+    "recipient": {
+      "name": "GitHub team",
+      "email": "policy@github.com",
+      "sourceUrl": "https://github.com/github/innovationgraph/blob/main/docs/datasheet.md",
+      "reason": "GitHub publishes this developer policy team address for inquiries about its developer data. The draft requests routing for a regional policy question."
+    },
+    "emailSubject": "Please review GitHub access in Syria",
+    "emailBody": "Hello GitHub team,\n\nCould the developer policy team clarify access to paid features and private repositories for developers in Syria and review the restrictions described in the linked report?\n\nPublic repository cloning and signed-in use were reported working in February 2026. A release-file download timed out on November 7, and paid/private-feature restrictions were reported earlier. The dated report is here: https://unblocksyria.com/en/services/github\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know developers in Syria have reported restrictions on paid GitHub features?"
+  },
+  {
+    "id": "canva",
+    "service": "Canva",
+    "domains": [
+      "canva.com"
+    ],
+    "serviceUrl": "https://www.canva.com/",
+    "status": "uncertain",
+    "category": "Design",
+    "evidenceUpdatedAt": "2026-11-04",
+    "proactive": false,
+    "summary": "A February 16, 2026 report shows the Canva Android design workspace and signed-in tools working. Payment, upgrades, and the web landing page were not checked.",
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Canva to review access in Syria",
+    "request": "Could you publish which paid plans and account upgrades people in Syria can use? The linked report documents use of the Android editor but leaves paid access unclear.",
+    "reportUrl": "https://unblocksyria.com/en/services/canva",
+    "sources": [
+      {
+        "label": "Unblock Syria: Canva access reports",
+        "url": "https://unblocksyria.com/en/services/canva"
+      },
+      {
+        "label": "Canva published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.canva.editor"
+      }
+    ],
+    "limitations": "Incomplete coverage is not evidence of a block. The report inferred account availability from an existing signed-in account rather than a fresh registration. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "The Android editor worked in testing. Help clarify paid-plan availability.",
+    "recipient": {
+      "name": "Canva team",
+      "email": "android-app@canva.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.canva.editor",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Canva access in Syria",
+    "emailBody": "Hello Canva team,\n\nCould you publish which paid plans and account upgrades people in Syria can use? The linked report documents use of the Android editor but leaves paid access unclear.\n\nA February 16, 2026 report shows the Canva Android design workspace and signed-in tools working. Payment, upgrades, and the web landing page were not checked. The dated report is here: https://unblocksyria.com/en/services/canva\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Which Canva upgrades are available in Syria?"
+  },
+  {
+    "id": "zoom",
+    "service": "Zoom",
+    "domains": [
+      "zoom.us",
+      "zoom.com"
+    ],
+    "serviceUrl": "https://www.zoom.com/",
+    "status": "partial",
+    "category": "Productivity",
+    "evidenceUpdatedAt": "2026-11-04",
+    "summary": "Zoom meetings and sign-in were reported working on September 29, 2026. A paid upgrade failed with Syria absent from the checkout country list.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Zoom to review access in Syria",
+    "request": "Please review the missing Syria option at checkout and publish which Zoom plans eligible residents can purchase.",
+    "reportUrl": "https://unblocksyria.com/en/services/zoom",
+    "sources": [
+      {
+        "label": "Unblock Syria: Zoom access reports",
+        "url": "https://unblocksyria.com/en/services/zoom"
+      },
+      {
+        "label": "Zoom published contact",
+        "url": "https://play.google.com/store/apps/details?id=us.zoom.videomeetings"
+      }
+    ],
+    "limitations": "The report does not establish fresh-account sign-up or availability of every Zoom product. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Meetings worked in testing. Ask Zoom to review paid-plan checkout.",
+    "recipient": {
+      "name": "Zoom team",
+      "email": "info@zoom.us",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=us.zoom.videomeetings",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Zoom access in Syria",
+    "emailBody": "Hello Zoom team,\n\nPlease review the missing Syria option at checkout and publish which Zoom plans eligible residents can purchase.\n\nZoom meetings and sign-in were reported working on September 29, 2026. A paid upgrade failed with Syria absent from the checkout country list. The dated report is here: https://unblocksyria.com/en/services/zoom\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know a user in Syria reported being unable to upgrade Zoom?"
+  },
+  {
+    "id": "replit",
+    "service": "Replit",
+    "domains": [
+      "replit.com"
+    ],
+    "serviceUrl": "https://replit.com/",
+    "status": "available",
+    "category": "Development",
+    "evidenceUpdatedAt": "2026-09-28",
+    "proactive": false,
+    "summary": "A September 28, 2026 report shows Replit’s agent building a page and an Android-created account working on the web. Web phone verification did not complete.",
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Replit to review access in Syria",
+    "request": "A community test reported successful use of Replit but difficulty completing web phone verification. Could you confirm which sign-up routes work for Syrian numbers and review any remaining verification issue?",
+    "reportUrl": "https://unblocksyria.com/en/services/replit",
+    "sources": [
+      {
+        "label": "Unblock Syria: Replit access reports",
+        "url": "https://unblocksyria.com/en/services/replit"
+      },
+      {
+        "label": "Replit published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.replit.app"
+      }
+    ],
+    "limitations": "The source labels Replit available, but its payment checks only opened checkout without completing a purchase. The email asks about the earlier web verification problem. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Core use was reported working. Ask Replit about web verification.",
+    "recipient": {
+      "name": "Replit team",
+      "email": "support@replit.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.replit.app",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Replit access in Syria",
+    "emailBody": "Hello Replit team,\n\nA community test reported successful use of Replit but difficulty completing web phone verification. Could you confirm which sign-up routes work for Syrian numbers and review any remaining verification issue?\n\nA September 28, 2026 report shows Replit’s agent building a page and an Android-created account working on the web. Web phone verification did not complete. The dated report is here: https://unblocksyria.com/en/services/replit\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Can people in Syria finish Replit’s web phone verification?"
+  },
+  {
+    "id": "google-colab",
+    "service": "Google Colab",
+    "domains": [
+      "colab.research.google.com"
+    ],
+    "serviceUrl": "https://colab.research.google.com/",
+    "status": "uncertain",
+    "category": "Education",
+    "evidenceUpdatedAt": "2026-11-22",
+    "proactive": false,
+    "summary": "A November test showed the notebook list loading. A December 2 test from Syria found that selecting a paid plan failed before the payment form appeared.",
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Google Colab to review access in Syria",
+    "request": "Please review the payment error reported when selecting a Colab plan from Syria. Could you fix access for eligible users and publish which plans they can buy?",
+    "reportUrl": "https://unblocksyria.com/en/services/google-colab",
+    "sources": [
+      {
+        "label": "Unblock Syria: Google Colab access reports",
+        "url": "https://unblocksyria.com/en/services/google-colab"
+      },
+      {
+        "label": "Google Colab published contact",
+        "url": "https://research.google.com/colaboratory/contact_info.html"
+      }
+    ],
+    "limitations": "The checkout failure does not establish its cause or whether every payment method fails. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask the Colab team to review the payment step.",
+    "recipient": {
+      "name": "Google Colab team",
+      "email": "colab-eu-support@google.com",
+      "sourceUrl": "https://research.google.com/colaboratory/contact_info.html",
+      "reason": "Google publishes this regional Colab support address. The draft asks for routing to the Colab team."
+    },
+    "emailSubject": "Please review Google Colab access in Syria",
+    "emailBody": "Hello Google Colab team,\n\nPlease review the payment error reported when selecting a Colab plan from Syria. Could you fix access for eligible users and publish which plans they can buy?\n\nA November test showed the notebook list loading. A December 2 test from Syria found that selecting a paid plan failed before the payment form appeared. The dated report is here: https://unblocksyria.com/en/services/google-colab\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know a paid Colab upgrade failed in a test from Syria?"
+  },
+  {
+    "id": "notebooklm",
+    "service": "Gemini Notebook (NotebookLM)",
+    "domains": [
+      "notebooklm.google.com"
+    ],
+    "serviceUrl": "https://notebooklm.google.com/",
+    "status": "partial",
+    "category": "Education",
+    "evidenceUpdatedAt": "2026-12-02",
+    "summary": "Notebook creation, PDF summaries, and quizzes worked in a November 10, 2026 report. A December 2 report found paid upgrades failing after redirection to Google One.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Gemini Notebook (NotebookLM) to review access in Syria",
+    "request": "Please review the reported upgrade failure after NotebookLM redirects to Google One from Syria and publish which paid features eligible users can access.",
+    "reportUrl": "https://unblocksyria.com/en/services/notebooklm",
+    "sources": [
+      {
+        "label": "Unblock Syria: Gemini Notebook (NotebookLM) access reports",
+        "url": "https://unblocksyria.com/en/services/notebooklm"
+      },
+      {
+        "label": "Gemini Notebook (NotebookLM) published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.labs.language.tailwind"
+      }
+    ],
+    "limitations": "Unblock Syria now names this product Gemini Notebook. Payment errors alone do not establish their legal or technical cause. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Free notebooks worked. Ask Google about the upgrade step.",
+    "recipient": {
+      "name": "Gemini Notebook (NotebookLM) team",
+      "email": "notebooklm-user-support@google.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.google.android.apps.labs.language.tailwind",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Gemini Notebook (NotebookLM) access in Syria",
+    "emailBody": "Hello Gemini Notebook (NotebookLM) team,\n\nPlease review the reported upgrade failure after NotebookLM redirects to Google One from Syria and publish which paid features eligible users can access.\n\nNotebook creation, PDF summaries, and quizzes worked in a November 10, 2026 report. A December 2 report found paid upgrades failing after redirection to Google One. The dated report is here: https://unblocksyria.com/en/services/notebooklm\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know a NotebookLM upgrade failed in a test from Syria?"
+  },
+  {
+    "id": "wise",
+    "service": "Wise",
+    "domains": [
+      "wise.com"
+    ],
+    "serviceUrl": "https://wise.com/",
+    "status": "blocked",
+    "category": "Payments",
+    "evidenceUpdatedAt": "2026-11-12",
+    "summary": "Wise’s help center, checked December 4, 2026, lists Syria as unsupported for registration, sign-in, and sending or receiving money. Unblock Syria also records a site block on October 14.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Wise to review access in Syria",
+    "request": "Could you review service availability for residents of Syria and publish any changes to eligibility or timing when possible?",
+    "reportUrl": "https://unblocksyria.com/en/services/wise",
+    "sources": [
+      {
+        "label": "Unblock Syria: Wise access reports",
+        "url": "https://unblocksyria.com/en/services/wise"
+      },
+      {
+        "label": "Wise location restrictions",
+        "url": "https://wise.com/help/articles/2978049/where-can-i-use-wise"
+      },
+      {
+        "label": "Wise published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.transferwise.android"
+      }
+    ],
+    "limitations": "Wise’s legal-requests mailbox is for civil information requests, not general access advocacy; we do not direct messages there. This is not financial advice. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Wise to clarify what would allow it to expand coverage.",
+    "recipient": {
+      "name": "Wise team",
+      "email": "support@wise.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.transferwise.android",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Wise access in Syria",
+    "emailBody": "Hello Wise team,\n\nCould you review service availability for residents of Syria and publish any changes to eligibility or timing when possible?\n\nWise’s help center, checked December 4, 2026, lists Syria as unsupported for registration, sign-in, and sending or receiving money. Unblock Syria also records a site block on October 14. The dated report is here: https://unblocksyria.com/en/services/wise\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Wise lists Syria as unsupported?"
+  },
+  {
+    "id": "stripe",
+    "service": "Stripe",
+    "domains": [
+      "stripe.com"
+    ],
+    "serviceUrl": "https://stripe.com/",
+    "status": "blocked",
+    "category": "Payments",
+    "evidenceUpdatedAt": "2026-10-29",
+    "summary": "Unblock Syria records dashboard access failing on October 29, 2026, while Stripe’s public site loaded. Syria is absent from Stripe’s supported-business-country list checked December 4.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Stripe to review access in Syria",
+    "request": "Please route this to the Dashboard and availability teams. Could they review the reported access failure and clarify options for eligible businesses based in Syria?",
+    "reportUrl": "https://unblocksyria.com/en/services/stripe",
+    "sources": [
+      {
+        "label": "Unblock Syria: Stripe access reports",
+        "url": "https://unblocksyria.com/en/services/stripe"
+      },
+      {
+        "label": "Stripe global availability",
+        "url": "https://stripe.com/global"
+      },
+      {
+        "label": "Stripe published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.stripe.android.dashboard"
+      }
+    ],
+    "limitations": "Merchant eligibility and a customer’s ability to pay an overseas merchant are different questions. This record does not prove all Stripe-hosted payments fail or establish the reason. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Stripe to review dashboard access and merchant eligibility.",
+    "recipient": {
+      "name": "Stripe team",
+      "email": "androiddashboard@stripe.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.stripe.android.dashboard",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Stripe access in Syria",
+    "emailBody": "Hello Stripe team,\n\nPlease route this to the Dashboard and availability teams. Could they review the reported access failure and clarify options for eligible businesses based in Syria?\n\nUnblock Syria records dashboard access failing on October 29, 2026, while Stripe’s public site loaded. Syria is absent from Stripe’s supported-business-country list checked December 4. The dated report is here: https://unblocksyria.com/en/services/stripe\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Stripe Dashboard access has been reported blocked in Syria?"
+  },
+  {
+    "id": "hugging-face",
+    "service": "Hugging Face",
+    "domains": [
+      "huggingface.co"
+    ],
+    "serviceUrl": "https://huggingface.co/",
+    "status": "uncertain",
+    "category": "AI",
+    "evidenceUpdatedAt": "2026-09-16",
+    "proactive": false,
+    "summary": "A September 15, 2026 report found trying and downloading models working. Existing-account sign-in was reported in August; payment and upgrades were not checked.",
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Hugging Face to review access in Syria",
+    "request": "Could you publish which Hugging Face subscriptions and billing options are available to people in Syria? The linked testing documents model access but leaves paid upgrades unconfirmed.",
+    "reportUrl": "https://unblocksyria.com/en/services/hugging-face",
+    "sources": [
+      {
+        "label": "Unblock Syria: Hugging Face access reports",
+        "url": "https://unblocksyria.com/en/services/hugging-face"
+      },
+      {
+        "label": "Hugging Face published contact",
+        "url": "https://discuss.huggingface.co/t/issue-with-stripe-integration-for-pro-subscription/87412"
+      }
+    ],
+    "limitations": "Incomplete checks do not establish a block. An existing signed-in account does not prove that a new user can finish registration. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Model downloads worked in testing. Help clarify subscription access.",
+    "recipient": {
+      "name": "Hugging Face team",
+      "email": "billing@huggingface.co",
+      "sourceUrl": "https://discuss.huggingface.co/t/issue-with-stripe-integration-for-pro-subscription/87412",
+      "reason": "Hugging Face directs subscription questions to this billing address."
+    },
+    "emailSubject": "Please review Hugging Face access in Syria",
+    "emailBody": "Hello Hugging Face team,\n\nCould you publish which Hugging Face subscriptions and billing options are available to people in Syria? The linked testing documents model access but leaves paid upgrades unconfirmed.\n\nA September 15, 2026 report found trying and downloading models working. Existing-account sign-in was reported in August; payment and upgrades were not checked. The dated report is here: https://unblocksyria.com/en/services/hugging-face\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Which Hugging Face plans can people in Syria purchase?"
+  },
+  {
+    "id": "vercel",
+    "service": "Vercel",
+    "domains": [
+      "vercel.com"
+    ],
+    "serviceUrl": "https://vercel.com/",
+    "status": "partial",
+    "category": "Development",
+    "evidenceUpdatedAt": "2026-09-15",
+    "summary": "Deployment and dashboard use were reported working in February 2026. A June 11 report found SMS verification unavailable for a Syrian phone number.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Vercel to review access in Syria",
+    "request": "Could you review support for Syrian phone numbers during account verification and publish a working registration route for eligible users?",
+    "reportUrl": "https://unblocksyria.com/en/services/vercel",
+    "sources": [
+      {
+        "label": "Unblock Syria: Vercel access reports",
+        "url": "https://unblocksyria.com/en/services/vercel"
+      },
+      {
+        "label": "Vercel published contact",
+        "url": "https://community.vercel.com/t/cant-sign-up-for-vercel-sms-verification-not-available-in-sri-lanka/6504"
+      }
+    ],
+    "limitations": "Payment and upgrades were not checked. We do not use a privacy or security mailbox for an unrelated access request. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Vercel to review sign-up with Syrian numbers.",
+    "recipient": {
+      "name": "Vercel team",
+      "email": "registration@vercel.com",
+      "sourceUrl": "https://community.vercel.com/t/cant-sign-up-for-vercel-sms-verification-not-available-in-sri-lanka/6504",
+      "reason": "Vercel’s community support identifies this mailbox for registration difficulties."
+    },
+    "emailSubject": "Please review Vercel access in Syria",
+    "emailBody": "Hello Vercel team,\n\nCould you review support for Syrian phone numbers during account verification and publish a working registration route for eligible users?\n\nDeployment and dashboard use were reported working in February 2026. A June 11 report found SMS verification unavailable for a Syrian phone number. The dated report is here: https://unblocksyria.com/en/services/vercel\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know a Syrian number failed Vercel’s SMS verification in a reported test?"
+  },
+  {
+    "id": "miro",
+    "service": "Miro",
+    "domains": [
+      "miro.com"
+    ],
+    "serviceUrl": "https://miro.com/",
+    "status": "blocked",
+    "category": "Design",
+    "evidenceUpdatedAt": "2026-10-05",
+    "summary": "Unblock Syria records a restriction page on miro.com on October 5, 2026, preventing access to the product and account routes.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Miro to review access in Syria",
+    "request": "Please review the restriction page reported by users in Syria, restore workspace access for eligible users, and explain any restrictions that remain.",
+    "reportUrl": "https://unblocksyria.com/en/services/miro",
+    "sources": [
+      {
+        "label": "Unblock Syria: Miro access reports",
+        "url": "https://unblocksyria.com/en/services/miro"
+      },
+      {
+        "label": "Miro published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.realtimeboard"
+      }
+    ],
+    "limitations": "Retrieved source versions disagree about the latest update date. This summary uses the October 5 observation shared by both versions; we do not infer the current legal basis. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Miro to review its workspace restrictions.",
+    "recipient": {
+      "name": "Miro team",
+      "email": "feedback@miro.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.realtimeboard",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Miro access in Syria",
+    "emailBody": "Hello Miro team,\n\nPlease review the restriction page reported by users in Syria, restore workspace access for eligible users, and explain any restrictions that remain.\n\nUnblock Syria records a restriction page on miro.com on October 5, 2026, preventing access to the product and account routes. The dated report is here: https://unblocksyria.com/en/services/miro\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know people in Syria have reported being blocked from Miro?"
+  },
+  {
+    "id": "adobe-creative-cloud",
+    "service": "Adobe Creative Cloud",
+    "domains": [
+      "adobe.com"
+    ],
+    "serviceUrl": "https://www.adobe.com/creativecloud.html",
+    "status": "blocked",
+    "category": "Design",
+    "evidenceUpdatedAt": "2026-11-15",
+    "summary": "Unblock Syria records the Creative Cloud web page returning access denied on October 16, 2026. Account registration, desktop apps, and purchases were not separately checked.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Adobe Creative Cloud to review access in Syria",
+    "request": "Please route this to Creative Cloud availability. Could the team review the reported access denial on the Creative Cloud page and clarify eligibility for people in Syria?",
+    "reportUrl": "https://unblocksyria.com/en/services/adobe-creative-cloud",
+    "sources": [
+      {
+        "label": "Unblock Syria: Adobe Creative Cloud access reports",
+        "url": "https://unblocksyria.com/en/services/adobe-creative-cloud"
+      },
+      {
+        "label": "Adobe Creative Cloud published contact",
+        "url": "https://www.adobe.com/de/about-adobe/impressum.html"
+      }
+    ],
+    "limitations": "The adobe.com match surfaces this Creative Cloud report; it does not claim that every Adobe product or page is blocked. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Ask Adobe to review access to Creative Cloud.",
+    "recipient": {
+      "name": "Adobe Creative Cloud team",
+      "email": "contact.de@adobe.com",
+      "sourceUrl": "https://www.adobe.com/de/about-adobe/impressum.html",
+      "reason": "Adobe publishes this regional corporate contact. The draft requests routing to Creative Cloud availability."
+    },
+    "emailSubject": "Please review Adobe Creative Cloud access in Syria",
+    "emailBody": "Hello Adobe Creative Cloud team,\n\nPlease route this to Creative Cloud availability. Could the team review the reported access denial on the Creative Cloud page and clarify eligibility for people in Syria?\n\nUnblock Syria records the Creative Cloud web page returning access denied on October 16, 2026. Account registration, desktop apps, and purchases were not separately checked. The dated report is here: https://unblocksyria.com/en/services/adobe-creative-cloud\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know Adobe’s Creative Cloud page returned “access denied” in a test from Syria?"
+  },
+  {
+    "id": "google-drive",
+    "service": "Google Drive",
+    "domains": [
+      "drive.google.com"
+    ],
+    "serviceUrl": "https://drive.google.com/",
+    "status": "partial",
+    "category": "Productivity",
+    "evidenceUpdatedAt": "2026-12-01",
+    "summary": "Uploads, downloads, file viewing, and account access worked in a November 30, 2026 report. Buying additional storage or a paid plan from Syria was reported failing.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Google Drive to review access in Syria",
+    "request": "Please review the reported failure when buying additional Drive storage in Syria and clarify which Google One storage plans eligible users can purchase.",
+    "reportUrl": "https://unblocksyria.com/en/services/google-drive",
+    "sources": [
+      {
+        "label": "Unblock Syria: Google Drive access reports",
+        "url": "https://unblocksyria.com/en/services/google-drive"
+      },
+      {
+        "label": "Google Drive published contact",
+        "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.docs"
+      }
+    ],
+    "limitations": "An AI feature worked using a plan purchased outside Syria; that does not establish local subscription availability. No privacy-office email is used for this access issue. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "File uploads worked. Ask Google to review storage upgrades.",
+    "recipient": {
+      "name": "Google Drive team",
+      "email": "apps-help@google.com",
+      "sourceUrl": "https://play.google.com/store/apps/details?id=com.google.android.apps.docs",
+      "reason": "The publisher lists this address for app support or feedback. The draft can be routed to the team responsible for availability."
+    },
+    "emailSubject": "Please review Google Drive access in Syria",
+    "emailBody": "Hello Google Drive team,\n\nPlease review the reported failure when buying additional Drive storage in Syria and clarify which Google One storage plans eligible users can purchase.\n\nUploads, downloads, file viewing, and account access worked in a November 30, 2026 report. Buying additional storage or a paid plan from Syria was reported failing. The dated report is here: https://unblocksyria.com/en/services/google-drive\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know buying extra Google Drive storage failed in a test from Syria?"
+  },
+  {
+    "id": "perplexity",
+    "service": "Perplexity",
+    "domains": [
+      "perplexity.ai"
+    ],
+    "serviceUrl": "https://www.perplexity.ai/",
+    "status": "partial",
+    "category": "AI",
+    "evidenceUpdatedAt": "2026-09-16",
+    "summary": "Signed-in search worked in a February 2026 report, and Android image generation worked in September. A February paid-plan checkout failed to finish loading.",
+    "proactive": true,
+    "checkedAt": "December 4, 2026",
+    "title": "Ask Perplexity to review access in Syria",
+    "request": "Could you review paid subscription checkout for users in Syria and clarify the currently available plans and payment routes?",
+    "reportUrl": "https://unblocksyria.com/en/services/perplexity",
+    "sources": [
+      {
+        "label": "Unblock Syria: Perplexity access reports",
+        "url": "https://unblocksyria.com/en/services/perplexity"
+      },
+      {
+        "label": "Perplexity published contact",
+        "url": "https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you"
+      }
+    ],
+    "limitations": "The payment observation is older than the AI-feature check and does not establish whether checkout still fails today or why it failed. These are community reports, not independent tests by Click for Syria. Access can vary by account, network, device, and feature. Review the linked report for changes.",
+    "noticeText": "Search worked in testing. Ask Perplexity to review checkout.",
+    "recipient": {
+      "name": "Perplexity team",
+      "email": "support@perplexity.ai",
+      "sourceUrl": "https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you",
+      "reason": "Perplexity lists this support mailbox for subscription and billing questions."
+    },
+    "emailSubject": "Please review Perplexity access in Syria",
+    "emailBody": "Hello Perplexity team,\n\nCould you review paid subscription checkout for users in Syria and clarify the currently available plans and payment routes?\n\nSigned-in search worked in a February 2026 report, and Android image generation worked in September. A February paid-plan checkout failed to finish loading. The dated report is here: https://unblocksyria.com/en/services/perplexity\n\nIf another team handles access decisions, could you forward this to them? A public update would help people in Syria know what to expect.\n\nThank you.",
+    "alertTitle": "Did you know a paid Perplexity upgrade failed in a test from Syria?"
+  }
+]

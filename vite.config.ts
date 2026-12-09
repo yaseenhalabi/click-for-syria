@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { crx } from '@crxjs/vite-plugin'
 import { telemetryEnvironment } from './src/shared/telemetry-environment'
+import { campaigns } from './src/shared/campaigns'
 import { createManifest } from './manifest.config'
 
 export default defineConfig(({ mode }) => {
@@ -12,7 +13,8 @@ export default defineConfig(({ mode }) => {
     publicDir: 'pilot-public',
     plugins: [
       react(),
-      { name: 'telemetry-build-metadata', generateBundle() {
+      { name: 'release-metadata', generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'campaigns.json', source: JSON.stringify(campaigns, null, 2) + '\n' });
         this.emitFile({ type: 'asset', fileName: 'telemetry-build.json', source: JSON.stringify({ mode, environment: environment || null }) + '\n' });
       } },
       crx({ manifest: createManifest(env.VITE_POSTHOG_HOST) }),
