@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent, snoozeCampaign, isServiceHidden } from '../src/shared/policy.ts';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent, recordEncounter, snoozeCampaign, isServiceHidden } from '../src/shared/policy.ts';
 import { findCampaignForHostname } from '../src/shared/matching.ts';
 
 const now = Date.parse('2026-12-04T18:00:00Z');
@@ -143,4 +143,22 @@ test('24-hour service hiding persists and expires independently of reminder freq
   assert.equal(restored.services.figma.hiddenUntil, undefined);
   restored.services.figma.hidden = true;
   assert.equal(decideNotice(restored, 'figma', now + 48 * hour).reason, 'hidden');
+});
+
+
+test('expanded local counts require fresh local permission; funnels are ordered and document-scoped', () => {
+  const s=createState(now); s.settings.measurementEnabled=true;
+  s.documents.a={at:now,campaignId:'figma'}; s.documents.b={at:now,campaignId:'figma'};
+  recordEncounter(s,'a','figma','notice_impression','1.5.0',now,false);
+  assert.equal(s.documents.a.funnel,undefined);
+  s.settings.measurementContract=2;
+  const emit=(key,event,toolbar=false)=>recordEncounter(s,key,'figma',event,'1.5.0',now,toolbar);
+  emit('a','notice_impression'); emit('b','email_previewed'); emit('b','message_copied');
+  emit('a','email_previewed'); assert.equal(s.documents.a.funnel,1);
+  emit('a','campaign_opened',true); assert.equal(s.documents.a.funnel,1);
+  emit('a','campaign_opened'); emit('a','email_previewed'); emit('a','message_copied'); emit('a','message_copied');
+  const c=measurementExport(s,now).counts['1.5.0'].figma;
+  assert.equal(c.notice_funnel_action,1); assert.equal(c.toolbar_details,1);
+  emit('b','notice_impression'); emit('b','campaign_opened'); emit('b','report_opened');
+  assert.equal(measurementExport(s,now).counts['1.5.0'].figma.notice_funnel_report_action,1);
 });

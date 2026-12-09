@@ -13,10 +13,10 @@ npm run build
 node --test tests/*.test.ts tests/*.test.cjs
 node --experimental-vm-modules tests/packaged-privacy.cjs
 # Commit reviewed source and matching dist before packaging.
-python3 scripts/package-release.py --output releases/click-for-syria-1.4.7.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+python3 scripts/package-release.py --output releases/click-for-syria-1.5.0.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.4.7-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.4.7.zip and reload.
+Upload click-for-syria-1.5.0-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.0.zip and reload.
 
 ## Verify the release
 
@@ -30,6 +30,8 @@ Test a fresh install and an upgrade from the preceding pilot. Open a supported s
 
 Check that analytics stay off on first use and that withdrawal clears queued analytics. Verify passive browsing generates no remote event. Inspect both a consented action and an explicitly submitted feedback request with a controlled receiver. Confirm that the bundled privacy notice opens and that its hosted copy can be read without signing in.
 
-Use [the current measurement contract](MEASUREMENT.md) and [saved dashboard queries](posthog-dashboard.sql) for analytics verification. Ordinary version bumps need no query edits. Confirm the action payload uses the installed manifest version and preserves consent metadata. Live synthetic action tests must use a separate PostHog project: the minimized action payload does not include the QA environment label. Do not restore the archived 1.3.0 pilot dashboard provisioning or its `environment = 'pilot'` action filter.
+Use [the current measurement contract](MEASUREMENT.md) and [saved dashboard queries](posthog-dashboard.sql) for analytics verification. Ordinary version bumps need no query edits. Confirm the action payload uses the installed manifest version and preserves consent metadata. Live synthetic action tests must use a separate PostHog project: schema-2 summaries and tasks carry a QA label, but tests must still avoid production ingestion. Do not restore the archived 1.3.0 pilot dashboard provisioning or its `environment = 'pilot'` action filter.
 
 Keep the previous ZIP and checksum for comparison. For an urgent issue with the published version, pause beta distribution and use the Chrome Web Store dashboard to manage the affected release.
+
+Run `tests/toolbar-menu.cjs` for the optional local task, including successful preparation, self-report, retry and incomplete paths. Run `tests/measurement.test.ts` for summary sealing, consent, payload and ordinal semantics. Use a separate QA project to read back persisted daily/task events. A successful intercepted test or HTTP acknowledgment does not prove PostHog persistence.

@@ -36,6 +36,8 @@ test('packaged service worker applies both choices at the network boundary', asy
     return Response.json({results: Object.fromEntries(batch.map(x => [x.uuid, {result: 'ok'}]))});
   });
   const requests = [];
+  let clock = Date.parse('2026-12-08T12:00:00Z');
+  t.mock.method(Date, 'now', () => clock);
   globalThis.chrome = chrome;
   t.after(() => { delete globalThis.chrome; });
   await import(pathToFileURL(path.join(dist, manifest.background.service_worker)));
@@ -59,10 +61,17 @@ test('packaged service worker applies both choices at the network boundary', asy
   assert.equal(requests.length, 0);
   assert.equal((await event('message_copied')).ok, true);
   await nextTurn();
+  assert.equal(requests.length, 0);
+  clock += 86400000;
+  await telemetry('status');
+  await nextTurn();
   const [action] = requests.flat();
-  assert.equal(action.event, 'message_copied');
+  assert.equal(action.event, 'daily_summary');
+  assert.equal(action.properties.count_message_copied, 1);
+  assert.equal(action.properties.count_draft_launch_requested, 0);
   assert.equal(action.distinct_id, optIn.analyticsReference);
-  assert.deepEqual(Object.keys(action.properties).sort(), ['$geoip_disable', 'consent_at', 'consent_version', 'extension_version']);
+  assert.equal(action.properties.measurement_schema, 2);
+  assert.equal(action.properties.observation_date, '2026-12-08');
   assert.ok(!JSON.stringify(action).includes(campaignId));
   const off = (await telemetry('consent', {enabled: false})).result;
   assert.equal(off.consent, false);

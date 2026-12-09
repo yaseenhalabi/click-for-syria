@@ -12,7 +12,7 @@ export interface EngineState {
   frequency: { reservations: number[]; lastByCampaign: Record<string, number>; dismissedUntil: Record<string, number> };
   measurement: { enabledSince: string | null; startedAt: string; updatedAt: string; days: Record<string, CountsByRelease> };
   pendingOpen: Record<string, number>;
-  documents: Record<string, { at: number; campaignId: string; visit?: boolean; impression?: boolean; decision?: NoticeDecision }>;
+  documents: Record<string, { at: number; campaignId: string; visit?: boolean; impression?: boolean; funnel?: number; direct?: boolean; decision?: NoticeDecision }>;
 }
 
 export function calendarDay(now: number): string {
@@ -67,6 +67,7 @@ export function snapshot(state: EngineState, now: number): PilotSnapshot {
 }
 export function recordEvent(state: EngineState, campaignId: string, event: EventName, release: string, now: number): void {
   if (!state.settings.measurementEnabled) return;
+  if (['page_closed', 'company_hidden', 'company_snoozed'].includes(event) && state.settings.measurementContract !== 2) return;
   pruneState(state, now);
   const repeats: Partial<Record<EventName, EventName>> = { eligible_visit: 'repeat_visits', notice_impression: 'repeat_impressions', campaign_opened: 'repeat_engagements' };
   const repeat = repeats[event];
@@ -104,4 +105,27 @@ export function decideNotice(state: EngineState, campaignId: string, now: number
 export function dismissCampaign(state: EngineState, id: string, now: number): void {
   state.services[id] = { ...serviceSettings(state, id), minimized: true };
   state.frequency.dismissedUntil[id] = now + readNoticeSettings(state.settings.notices).repeatHours * 3600000;
+}
+
+// Document keys and attribution stay local. A toolbar action never advances this funnel.
+export function recordEncounter(state: EngineState, key: string, id: string, event: EventName, release: string, now: number, toolbar: boolean) {
+  if (!state.settings.measurementEnabled || state.settings.measurementContract !== 2) return;
+  const stage = event === 'campaign_opened' ? 2 : event === 'email_previewed' ? 3 :
+    ['draft_launch_requested', 'message_copied', 'report_opened', 'report_link_copied'].includes(event) ? 4 : 0;
+  if (toolbar) {
+    const name = stage === 2 ? 'toolbar_details' : stage === 3 ? 'toolbar_preview' : stage === 4 ? 'toolbar_action' : undefined;
+    if (name) recordEvent(state, id, name, release, now);
+    return;
+  }
+  const document = state.documents[key];
+  if (!document) return;
+  if (event === 'notice_impression') document.funnel = 1;
+  else if (['report_opened', 'report_link_copied'].includes(event) && document.funnel === 2) {
+    document.funnel = 4;
+    recordEvent(state, id, 'notice_funnel_report_action', release, now);
+  }
+  else if (stage && document.funnel === stage - 1) {
+    document.funnel = stage;
+    recordEvent(state, id, stage === 2 ? 'notice_funnel_details' : stage === 3 ? 'notice_funnel_preview' : 'notice_funnel_action', release, now);
+  }
 }

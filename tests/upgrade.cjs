@@ -10,15 +10,23 @@ const path = require('node:path');
   const dist = path.join(temp, 'dist');
   const profile = path.join(temp, 'profile');
   let context;
-  const open = async () => {
+  const open = async (reload = false) => {
     context = await chromium.launchPersistentContext(profile, {
       headless: true, executablePath: process.env.CHROME_EXECUTABLE,
       args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     });
     await context.route(/^https?:/, route => route.abort());
-    const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
-    const page = await context.newPage();
+    let worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const id = new URL(worker.url()).hostname;
+    if (reload) {
+      const manager=await context.newPage(); await manager.goto('chrome://extensions/');
+      const developerMode=manager.getByRole('button',{name:'Developer mode',exact:true});
+      if (!(await developerMode.evaluate(e => e.hasAttribute('checked') || e.getAttribute('aria-pressed') === 'true'))) await developerMode.click();
+      await manager.locator('extensions-item').getByRole('button',{name:'Reload',exact:true}).click();
+      await manager.locator('extensions-item').getByRole('button',{name:'On, extension enabled',exact:true}).waitFor();
+      await manager.close();
+    }
+    const page = await context.newPage();
     await page.goto(`chrome-extension://${id}/index.html`);
     const send = async (type, operation, values = {}) => {
       const response = await page.evaluate(message => chrome.runtime.sendMessage(message), {type, operation, ...values});
@@ -37,7 +45,7 @@ const path = require('node:path');
     await before.send('PILOT_ENGINE', 'service', {campaignId: 'paypal', update: {hidden: true, minimized: true}});
     await before.send('PILOT_ENGINE', 'snooze', {campaignId: 'figma-syria-access-2026-12'});
     await before.send('PILOT_TELEMETRY', 'firstRun', {telemetryConsent: true, noticeVersion: '2026-12-08.1'});
-    await before.send('PILOT_TELEMETRY', 'consent', {enabled: false});
+
     const preferences = await before.send('PILOT_ENGINE', 'snapshot');
     const privacy = await before.send('PILOT_TELEMETRY', 'status');
     assert.ok(privacy.analyticsReference);
@@ -45,17 +53,27 @@ const path = require('node:path');
     context = null;
     fs.rmSync(dist, {recursive: true});
     fs.cpSync(process.env.EXTENSION_DIST || path.resolve(__dirname, '../dist'), dist, {recursive: true});
-    const after = await open();
+    const after = await open(true);
     assert.equal(after.id, before.id);
     const restored = await after.send('PILOT_ENGINE', 'snapshot');
     assert.deepEqual(restored.settings, preferences.settings);
     assert.deepEqual(restored.services, preferences.services);
-    assert.deepEqual(await after.send('PILOT_TELEMETRY', 'status'), privacy);
+    const renewed = await after.send('PILOT_TELEMETRY', 'status');
+    assert.equal(renewed.consent, false); assert.equal(renewed.firstRunComplete, false);
+    assert.equal(renewed.analyticsReference, privacy.analyticsReference);
+    await after.send('PILOT_TELEMETRY', 'firstRun', {telemetryConsent:false});
     await after.page.getByRole('button', {name: 'Settings', exact: true}).click();
     const version = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'))).version;
     await after.page.getByText(`Installed version ${version}`, {exact: true}).waitFor();
     assert.equal(await after.page.getByRole('checkbox', {name: 'Campaign notices enabled'}).isChecked(), false);
-    console.log('PASS in-place upgrade preserves extension ID, signature, disable state, frequency, company hiding, onboarding, opt-out and deletion reference');
+    await after.send('PILOT_TELEMETRY','consent',{enabled:true,noticeVersion:'2026-12-08.2'});
+    const currentConsent = await after.send('PILOT_TELEMETRY','status');
+    await context.close(); context=null;
+    const manifestPath=path.join(dist,'manifest.json'); const next=JSON.parse(fs.readFileSync(manifestPath)); next.version='1.5.1'; fs.writeFileSync(manifestPath,JSON.stringify(next));
+    const ordinary=await open(true); const ordinaryConsent=await ordinary.send('PILOT_TELEMETRY','status');
+    assert.equal(ordinary.id,after.id); assert.equal(ordinaryConsent.consent,true);
+    assert.equal(ordinaryConsent.analyticsReference,currentConsent.analyticsReference);
+    console.log('PASS 1.4.7 migration preserves ID and preferences, requires new consent, and 1.5.1 ordinary update preserves valid consent');
   } finally {
     if (context) await context.close();
     fs.rmSync(temp, {recursive: true, force: true});

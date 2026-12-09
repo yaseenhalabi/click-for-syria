@@ -1,3 +1,5 @@
+import { countAction, sealSummaries, validBehavior, dayMs } from './measurement.ts';
+import type { DailyMeasurement, PilotTask, Environment } from './measurement.ts';
 import { analyticsNoticeVersion } from './telemetry-types.ts';
 import type { FeedbackResult, TelemetryStatus } from './telemetry-types.ts';
 export const telemetryStorageKey = 'pilot:v3:telemetry';
@@ -22,6 +24,7 @@ export interface TelemetryState {
   queue: QueuedEvent[]; feedback: Record<string, FeedbackReceipt>;
   lastDelivery: TelemetryStatus['lastDelivery']; lastDeliveryAt?: string; errorCode?: string;
   promptLastAt?: number;
+  daily?: DailyMeasurement; task?: PilotTask; taskAttempts?: number; taskAttemptsQa?: number;
 }
 export function createTelemetry(): TelemetryState { return { version: 1, consent: false, firstRunComplete: false, queue: [], feedback: {}, lastDelivery: 'never' }; }
 export function uuidV7(now = Date.now()): string {
@@ -33,11 +36,14 @@ export function uuidV7(now = Date.now()): string {
   const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
-const isAction = (event: string) => event === 'draft_launch_requested' || event === 'message_copied';
 
 export function setAnalyticsConsent(state: TelemetryState, enabled: boolean, now: number) {
   if (enabled && state.consent && state.consentVersion === analyticsNoticeVersion && state.installId && state.consentAt) return;
   state.queue = state.queue.filter(item => item.kind === 'feedback');
+  delete state.daily;
+  delete state.taskAttempts;
+  delete state.taskAttemptsQa;
+  if (state.task) delete state.task.consentAt;
   state.consent = enabled;
   state.consentVersion = analyticsNoticeVersion;
   if (enabled) {
@@ -51,11 +57,17 @@ export function setAnalyticsConsent(state: TelemetryState, enabled: boolean, now
   }
 }
 
-export function queueAnalyticsAction(state: TelemetryState, event: string, release: string, now: number) {
-  if (!isAction(event) || !state.consent || state.consentVersion !== analyticsNoticeVersion || !state.installId || !state.consentAt) return;
-  enqueue(state, { event, uuid: uuidV7(now), distinct_id: state.installId, timestamp: new Date(now).toISOString(),
-    options: { process_person_profile: false }, properties: { extension_version: release, consent_version: analyticsNoticeVersion,
-      consent_at: state.consentAt, $geoip_disable: true } }, 'behavior', now);
+export function queueAnalyticsAction(state: TelemetryState, event: string, release: string, now: number, environment: Environment = 'pilot', errorCode?: unknown) {
+  countAction(state, event, release, environment, now, errorCode);
+}
+export function closeDailySummaries(state: TelemetryState, now: number) {
+  for (const event of sealSummaries(state, now)) {
+    // Expiry is anchored to the observation day, not the eventual offline wake.
+    const observed = Date.parse(event.timestamp) + dayMs;
+    enqueue(state, event, 'behavior', now);
+    const queued = state.queue.find(item => item.event.uuid === event.uuid);
+    if (queued) queued.queuedAt = observed;
+  }
 }
 
 // Older versions consented to different collection and may have site-attributed requests pending retry.
@@ -66,16 +78,12 @@ export function enforceAnalyticsPolicy(state: TelemetryState) {
   }
   state.queue = state.queue.filter(item => {
     if (item.kind === 'feedback') return item.event.event === 'survey sent' && Boolean(item.submissionId);
-    const { event } = item;
-    if (!state.consent || !isAction(event.event) || event.distinct_id !== state.installId) return false;
-    const props = event.properties;
-    return props.consent_version === analyticsNoticeVersion && props.consent_at === state.consentAt &&
-      typeof props.extension_version === 'string' && props.$geoip_disable === true &&
-      Object.keys(props).every(key => ['extension_version', 'consent_version', 'consent_at', '$geoip_disable'].includes(key));
+    return validBehavior(item.event, state);
   });
 }
 
 export function pruneTelemetry(state: TelemetryState, now: number) {
+  if (state.task && now - state.task.startedAt >= dayMs) delete state.task;
   state.queue = state.queue.filter(item => {
     if (item.queuedAt > now - queueTtl) return true;
     if (item.submissionId) state.feedback[item.submissionId] = { ...state.feedback[item.submissionId], submissionId: item.submissionId, status: 'error', reason: 'expired', at: now };
@@ -109,6 +117,8 @@ export function queueFeedback(state: TelemetryState, event: CaptureEvent, submis
   return receipt;
 }
 export function prepareBatch(state: TelemetryState, now: number): QueuedEvent[] {
+  enforceAnalyticsPolicy(state);
+  closeDailySummaries(state, now);
   enforceAnalyticsPolicy(state);
   pruneTelemetry(state, now);
   const first = state.queue.find(item => item.nextAttemptAt <= now);

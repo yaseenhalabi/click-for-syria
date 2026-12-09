@@ -11,3 +11,6 @@ export const setTelemetryConsent = (enabled: boolean) => request<TelemetryStatus
 export const completeFirstRun = (options: { telemetryConsent: boolean }) => request<TelemetryStatus>('firstRun', { ...options, noticeVersion: analyticsNoticeVersion });
 export const submitFeedback = (input: FeedbackInput) => request<FeedbackResult>('feedback', { input });
 export const claimFeedbackPrompt = () => request<boolean>('feedbackPrompt');
+
+export const startPilotTask = (mode: 'independent' | 'guided', qa: boolean) => request<TelemetryStatus>('taskStart', { mode, qa });
+export const finishPilotTask = (taskId: string, reviewed: boolean, help: 'unknown' | 'none' | 'some' | 'unsure', incomplete: boolean) => request<TelemetryStatus>('taskFinish', { taskId, reviewed, help, incomplete });

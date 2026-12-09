@@ -312,7 +312,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
           if (event.key === 'Escape') { event.stopPropagation(); setDismissOptions(false); dismissButton.current?.focus(); }
         }}>
           <h3>Click for Syria on {campaign.service}</h3>
-          <button onClick={() => { setClosedForPage(true); setDismissOptions(false); }}>Close for this page<span>Show again after a reload or new visit</span></button>
+          <button onClick={() => { setClosedForPage(true); setDismissOptions(false); track('page_closed'); }}>Close for this page<span>Show again after a reload or new visit</span></button>
           <button disabled={snoozing} onClick={() => { void snooze(); }}>Hide on {campaign.service} for 24 hours</button>
           <button disabled={snoozing} onClick={() => { void hide(); }}>Hide on {campaign.service} forever<span>You can restore it in Settings</span></button>
           {(dismissError || error) && <p className="cfs-error" role="alert">{dismissError || error}</p>}

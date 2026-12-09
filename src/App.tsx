@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { campaigns } from './shared/campaigns';
 import PopupDraft from './PopupDraft';
+import PilotTaskFlow from './PilotTaskFlow';
 import miniLogo from './assets/click_for_syria_mini_logo.png';
 import { findCampaignForHostname } from './shared/matching';
 import { pilotSiteUrl } from './shared/pilot';
@@ -19,15 +20,16 @@ const frequencyFields: { key: keyof NoticeSettings; label: string; unit: string 
   { key: 'repeatHours', label: 'Time before repeating a service', unit: 'hours' },
 ];
 
-type Screen = 'home' | 'draft' | 'settings' | 'feedback';
+type Screen = 'home' | 'draft' | 'settings' | 'feedback' | 'pilot';
 const serviceList = [...campaigns].sort((a, b) => a.service.localeCompare(b.service));
 const statusLabels = { blocked: 'Reported blocked', partial: 'Partially available', uncertain: 'Access uncertain', available: 'Reported available' };
 const sum = (counts: EventCounts, names: (keyof EventCounts)[]) => names.reduce((total, name) => total + (counts[name] || 0), 0);
 
 function UsageDisclosure({ id }: { id: string }) {
   return <div id={id} className="muted">
-    <p>Help Click for Syria understand whether people use its email tools. If you agree, PostHog in the US receives an event when you ask to open a draft or successfully copy an email. Each event includes its time, random event and installation IDs, the extension version, and when and how you consented. The installation ID links actions from this installation.</p>
-    <p>These actions can suggest an interest in advocacy for Syria. Usage events exclude the company, pages visited, your name and email text. All features work with sharing off. You can withdraw in Settings at any time. <a href={chrome.runtime.getURL('privacy.html')} target="_blank" rel="noreferrer">Read the privacy notice</a>.</p>
+    <p>Help Click for Syria improve action preparation. If you agree, PostHog in the US receives daily counts of details and previews opened, draft and report requests, copy attempts and successes, and limited action-failure codes. Optional pilot tasks also report steps, completion, review confirmation and whether you needed help. No company, page, draft, signature or clipboard contents are included.</p>
+    <p>A random installation ID links these pseudonymous records across days. Records include the observation date, extension and measurement versions, and consent details. Daily counts are sent after the day closes; delivery reveals network and arrival-time information. These actions can suggest an interest in advocacy for Syria.</p>
+    <p>Site encounters, reminders and notice funnels stay local under the separate local-count setting. Pending usage data expires within seven days; PostHog retains received events for one year under the current free plan, unless deleted earlier on request. Withdrawing stops collection and clears pending uploads and the active ID, but does not delete data already received. Faris Siddiqui can review the disclosed counts and task responses to improve the extension. All features work with sharing off. Feedback has separate consent. <a href={chrome.runtime.getURL('privacy.html')} target="_blank" rel="noreferrer">Privacy and deletion requests</a>.</p>
   </div>;
 }
 
@@ -136,12 +138,14 @@ function App() {
           <p>See reported access issues as you browse. Choose any of the 25 services to review the evidence and email the company.</p>
           <p className="muted">You control every advocacy message. Notices can be hidden or switched off anytime.</p>
           <UsageDisclosure id="first-run-usage-disclosure" />
-          <label className="toggle-row"><span>I agree to share these usage events (optional)</span><input type="checkbox" aria-describedby="first-run-usage-disclosure" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
+          <label className="toggle-row"><span>I agree to share these counts and task results (optional)</span><input type="checkbox" aria-describedby="first-run-usage-disclosure" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
           {!telemetry.configured && <p className="muted">Remote measurement is not configured in this build. You can still use the campaigns.</p>}
           <button className="primary" type="button" disabled={busy} onClick={() => { void run(async () => { setTelemetry(await completeFirstRun({ telemetryConsent: firstRunConsent && telemetry.configured })); }); }}>Get started</button>
         </section>}
+        {ready && screen === 'pilot' && <PilotTaskFlow telemetry={telemetry} signature={preferences!.name} onStatus={setTelemetry} onFeedback={() => navigate('feedback')} />}
         {ready && screen === 'home' && <section className="popup-section">
           <h2 tabIndex={-1}>Choose a company to email</h2>
+          <button className="text-button" onClick={() => navigate('pilot')}>Optional pilot task</button>
           <p className="muted">Ask a company to expand access in Syria. Pick one to review its access report and edit an email.</p>
           {current && !query.trim() && <button className="current-service" onClick={() => showDraft(current.id)}><span>On this site</span>Email {current.service} →</button>}
           <label className="field-label" htmlFor="company-search">Find a company</label>
@@ -197,13 +201,14 @@ function App() {
           <h3>Usage sharing</h3>
           <UsageDisclosure id="settings-usage-disclosure" />
           {telemetry.analyticsReference && <p className="muted">To request deletion of past events, email your reference to <a href="mailto:faris@siddiqui.md">faris@siddiqui.md</a>. Your reference is <code>{telemetry.analyticsReference}</code>. {telemetry.consent ? 'It stays on this device after you turn sharing off.' : 'Save it before opting in again, which creates a new reference.'}</p>}
-          <label className="toggle-row"><span>I agree to share these usage events</span><input type="checkbox" aria-describedby="settings-usage-disclosure" checked={telemetry.consent} disabled={busy || (!telemetry.configured && !telemetry.consent)} onChange={event => { const enabled = event.target.checked; void run(async () => { setTelemetry(await setTelemetryConsent(enabled)); }, enabled ? 'Usage sharing is on.' : 'Usage sharing is off. Queued usage events were cleared. Your previous reference stays on this device for deletion requests.'); }} /></label>
-          <p className="muted" role="status">{!telemetry ? 'Loading delivery status…' : !telemetry.configured ? 'Remote measurement and feedback are not configured in this build.' : `${telemetry.consent ? 'Usage sharing on.' : 'Usage sharing off.'} ${telemetry.pendingEvents} usage event(s) and ${telemetry.pendingFeedback} feedback submission(s) waiting. ${telemetry.lastDelivery === 'retrying' ? 'Delivery will retry automatically.' : telemetry.lastDelivery === 'error' ? 'Delivery encountered an error; campaigns still work.' : telemetry.lastDelivery === 'accepted' ? 'Last delivery accepted by PostHog.' : 'No delivery yet.'}`}</p>
+          <label className="toggle-row"><span>I agree to share these counts and task results</span><input type="checkbox" aria-describedby="settings-usage-disclosure" checked={telemetry.consent} disabled={busy || (!telemetry.configured && !telemetry.consent)} onChange={event => { const enabled = event.target.checked; void run(async () => { setTelemetry(await setTelemetryConsent(enabled)); }, enabled ? 'Usage sharing is on.' : 'Usage sharing is off. Queued usage events were cleared. Your previous reference stays on this device for deletion requests.'); }} /></label>
+          <p className="muted" role="status">{!telemetry ? 'Loading delivery status…' : !telemetry.configured ? 'Remote measurement and feedback are not configured in this build.' : `${telemetry.consent ? 'Usage sharing on.' : 'Usage sharing off.'} ${telemetry.pendingDays || 0} daily bucket(s) accumulating; ${telemetry.pendingEvents} usage record(s) and ${telemetry.pendingFeedback} feedback submission(s) waiting. ${telemetry.lastDelivery === 'retrying' ? 'Delivery will retry automatically.' : telemetry.lastDelivery === 'error' ? 'Delivery encountered an error; campaigns still work.' : telemetry.lastDelivery === 'accepted' ? 'Last delivery accepted by PostHog.' : 'No delivery yet.'}`}</p>
         </section>
         <details className="popup-section settings-details">
           <summary>Optional local usage counts</summary>
-          <label className="toggle-row"><span>Keep usage counts on this device</span><input type="checkbox" aria-describedby="local-usage-disclosure" checked={preferences!.measurementEnabled} disabled={busy} onChange={event => { const enabled = event.target.checked; void run(async () => { const next = await updatePilotSettings({ measurementEnabled: enabled }); setExportText(''); return next; }, enabled ? 'Local counts stay on this device. Usage sharing is controlled separately.' : 'Local counting is off and previous counts were cleared.'); }} /></label>
-          <p className="muted" id="local-usage-disclosure">Off by default. Count visits, notices and actions for each supported company on this device for up to 30 days. These counts can show which supported companies you visited. Only you can export them. Turning this off clears them.</p>
+          <label className="toggle-row"><span>Keep usage counts on this device</span><input type="checkbox" aria-describedby="local-usage-disclosure" checked={preferences!.measurementEnabled} disabled={busy} onChange={event => { const enabled = event.target.checked; void run(async () => { const next = await updatePilotSettings({ measurementEnabled: enabled, ...(enabled ? { measurementContract: 2 as const } : {}) }); setExportText(''); return next; }, enabled ? 'Local counts stay on this device. Usage sharing is controlled separately.' : 'Local counting is off and previous counts were cleared.'); }} /></label>
+          {preferences!.measurementEnabled && preferences!.measurementContract !== 2 && <div className="notice"><p>Your existing local-count preference is preserved. New same-encounter funnels and distinct dismissal counts need your agreement. They remain on this device for up to 30 days, grouped by company, day and release.</p><button className="secondary" disabled={busy} onClick={() => { void run(() => updatePilotSettings({ measurementContract: 2 }), 'Expanded local counts enabled from now.'); }}>Enable the additional local counts</button></div>}
+          <p className="muted" id="local-usage-disclosure">Off by default. Count visits, notices and actions for each supported company on this device for up to 30 days. These counts can show which supported companies you visited. The current local contract also counts same-encounter preparation steps, direct toolbar actions, and distinct minimize, close and hide actions. Only you can export them. Turning this off clears them.</p>
           <details className="settings-details">
             <summary>Review and export counts</summary>
             <p className="muted">{preferences!.measurementEnabled ? `Counting since ${snapshot.measurement.enabledSince || snapshot.measurement.startedAt}. ${snapshot.measurement.measuredDays.length} day(s) with recorded data.` : 'Counting is off. No recorded activity does not mean no browsing occurred.'}</p>
@@ -214,7 +219,12 @@ function App() {
               <div><dt>Repeat notices</dt><dd>{counts.repeat_impressions || 0}</dd></div>
               <div><dt>Suppressed notices</dt><dd>{sum(counts, ['suppressed_disabled', 'suppressed_hidden', 'suppressed_cooldown', 'suppressed_global_limit', 'suppressed_inactive'])}</dd></div>
               <div><dt>Campaign views</dt><dd>{counts.campaign_opened || 0}</dd></div>
-              <div><dt>Dismissals</dt><dd>{counts.dismissed || 0}</dd></div>
+              <div><dt>Minimized</dt><dd>{counts.notice_minimized || 0}</dd></div>
+              <div><dt>Closed for page</dt><dd>{counts.page_closed || 0}</dd></div>
+              <div><dt>Company hidden / snoozed</dt><dd>{sum(counts, ['company_hidden', 'company_snoozed'])}</dd></div>
+              <div><dt>Notice → details → email preview → email action (same encounter)</dt><dd>{counts.notice_impression || 0} → {counts.notice_funnel_details || 0} → {counts.notice_funnel_preview || 0} → {counts.notice_funnel_action || 0}</dd></div>
+              <div><dt>Notice → details → report action</dt><dd>{counts.notice_funnel_report_action || 0}</dd></div>
+              <div><dt>Direct toolbar details / preview / action</dt><dd>{counts.toolbar_details || 0} / {counts.toolbar_preview || 0} / {counts.toolbar_action || 0}</dd></div>
               <div><dt>Action attempts</dt><dd>{sum(counts, ['draft_launch_requested', 'message_copy_requested', 'report_opened', 'report_link_copy_requested'])}</dd></div>
             </dl></div>)}</div>)}
             {Object.keys(snapshot.measurement.counts).length === 0 && <p className="muted">No counts in this observation window.</p>}

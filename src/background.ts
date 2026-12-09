@@ -1,10 +1,11 @@
 import { flushTelemetry, handleTelemetry, queueBehavior, readTelemetry, startTelemetry } from './telemetry-background';
-import { telemetryStorageKey } from './shared/capture';
+import { taskStep } from './shared/measurement';
+import { enqueue, telemetryStorageKey } from './shared/capture';
 import { campaigns } from './shared/campaigns';
 import { findCampaignForHostname } from './shared/matching';
 import { eventNames } from './shared/engine-types';
 import type { EventName } from './shared/engine-types';
-import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, isServiceHidden, pruneState, recordEvent, serviceSettings, snapshot, snoozeCampaign } from './shared/policy';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, engineStorageKey, isServiceHidden, pruneState, recordEvent, recordEncounter, serviceSettings, snapshot, snoozeCampaign } from './shared/policy';
 import type { EngineState } from './shared/policy';
 
 import { readNoticeSettings } from './shared/notice-settings';
@@ -50,7 +51,7 @@ async function notifyCampaign(id: string, expanded: boolean): Promise<boolean> {
   } catch { return false; }
 }
 
-const clientEvents = new Set<EventName>(['notice_impression', 'campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'feedback_opened', 'evidence_opened', 'notice_minimized', 'product_error']);
+const clientEvents = new Set<EventName>(['notice_impression', 'campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'feedback_opened', 'evidence_opened', 'notice_minimized', 'page_closed', 'product_error']);
 
 async function handle(message: Record<string, unknown>, sender: chrome.runtime.MessageSender) {
   const now = Date.now();
@@ -60,7 +61,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const telemetryBefore = JSON.stringify(telemetry);
   const observe = (campaignId: string, event: EventName) => {
     recordEvent(state, campaignId, event, release, now);
-    queueBehavior(telemetry, event);
+    queueBehavior(telemetry, event, message.errorCode, !fromPage && message.taskId === telemetry.task?.id && telemetry.task?.environment === 'qa');
   };
   pruneState(state, now);
   const operation = message.operation;
@@ -96,6 +97,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
       state.settings.enabled = update.enabled;
     }
     if (typeof update.name === 'string') state.settings.name = update.name.slice(0, 80);
+    if (update.measurementContract === 2) state.settings.measurementContract = 2;
     if (typeof update.measurementEnabled === 'boolean' && update.measurementEnabled !== state.settings.measurementEnabled) {
       state.settings.measurementEnabled = update.measurementEnabled;
       state.measurement = emptyMeasurement(now, update.measurementEnabled);
@@ -105,7 +107,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     const service = { ...serviceSettings(state, id) };
     if (typeof update.hidden === 'boolean') {
       if (update.hidden && !service.hidden) {
-        recordEvent(state, id, 'dismissed', release, now);
+        recordEvent(state, id, 'company_hidden', release, now);
       }
       service.hidden = update.hidden;
       delete service.hiddenUntil;
@@ -114,14 +116,18 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     state.services[id] = service;
   } else if (operation === 'snooze') {
     snoozeCampaign(state, id, now);
-    observe(id, 'dismissed');
+    observe(id, 'company_snoozed');
   } else if (operation === 'restore' || operation === 'open') {
     if (operation === 'open' && !state.settings.enabled) throw new Error('Enable campaign notices before opening a campaign.');
     state.services[id] = { hidden: false, minimized: false };
     delete state.frequency.dismissedUntil[id];
     delete state.frequency.lastByCampaign[id];
     if (operation === 'open') state.pendingOpen[id] = now + 5 * 60 * 1000;
-    for (const document of Object.values(state.documents)) if (document.campaignId === id) delete document.decision;
+    for (const document of Object.values(state.documents)) {
+      if (document.campaignId !== id) continue;
+      delete document.decision;
+      if (operation === 'open') { document.direct = true; delete document.funnel; }
+    }
     if (operation === 'restore') observe(id, 'service_restored');
     openAfterSave = operation;
   } else if (operation === 'visit') {
@@ -143,6 +149,7 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
       const decision = decideNotice(state, id, now);
       if (decision.reason && decision.reason !== document.decision?.reason) observe(id, `suppressed_${decision.reason}` as EventName);
       document.decision = decision;
+      if (decision.explicit) { document.direct = true; delete document.funnel; }
       result = decision;
     }
   } else if (operation === 'dismiss') {
@@ -154,6 +161,11 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
     const document = state.documents[documentKey] ||= { at: now, campaignId: id };
     if (event !== 'notice_impression' || !document.impression) {
       observe(id, event);
+      recordEncounter(state, documentKey, id, event, release, now, !fromPage || document.direct === true);
+      if (!fromPage && typeof message.taskId === 'string') {
+        const taskEvent = taskStep(telemetry, message.taskId, event, now);
+        if (taskEvent) enqueue(telemetry, taskEvent, 'behavior', now);
+      }
       if (event === 'notice_impression') document.impression = true;
     }
   } else if (operation === 'reset') {

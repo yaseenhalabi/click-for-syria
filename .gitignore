@@ -34,3 +34,6 @@ dist-ssr
 
 # Brainstorming sessions
 .superpowers/
+
+# Python verification caches
+__pycache__/

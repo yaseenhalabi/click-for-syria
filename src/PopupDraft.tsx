@@ -3,21 +3,22 @@ import type { Campaign } from './shared/campaigns';
 import { prepareEmail } from './shared/email';
 import { trackLocalEvent } from './shared/engine';
 
-interface Props { campaign: Campaign; body: string; signature: string; onEdit: (body: string) => void }
+interface Props { campaign: Campaign; body: string; signature: string; onEdit: (body: string) => void; taskId?: string }
 
-export default function PopupDraft({ campaign, body, signature, onEdit }: Props) {
+export default function PopupDraft({ campaign, body, signature, onEdit, taskId }: Props) {
   const email = prepareEmail(campaign, body, signature);
   const [status, setStatus] = useState('');
   const [manualCopy, setManualCopy] = useState(false);
   const copyField = useRef<HTMLTextAreaElement>(null);
-  function track(event: Parameters<typeof trackLocalEvent>[1]) {
-    void trackLocalEvent(campaign.id, event).catch(() => undefined);
+  function track(event: Parameters<typeof trackLocalEvent>[1], errorCode?: Parameters<typeof trackLocalEvent>[2]) {
+    void trackLocalEvent(campaign.id, event, errorCode, taskId).catch(() => undefined);
   }
   async function openGmail() {
     track('draft_launch_requested');
     try {
       await chrome.tabs.create({ url: email.gmailUrl });
     } catch {
+      track('product_error', 'draft_blocked');
       setStatus('Gmail could not open. Use Copy email to send from another app.');
     }
   }
@@ -28,6 +29,7 @@ export default function PopupDraft({ campaign, body, signature, onEdit }: Props)
       track('message_copied');
       setStatus('Email copied with its recipient and subject.');
     } catch {
+      track('product_error', 'clipboard_unavailable');
       setManualCopy(true);
       setStatus('Select the email below and copy it into your email app.');
       requestAnimationFrame(() => { copyField.current?.focus(); copyField.current?.select(); });

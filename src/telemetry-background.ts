@@ -1,8 +1,9 @@
 import schema from './shared/feedback-schema.json';
 import { campaigns } from './shared/campaigns';
-import { applyDelivery, captureRequest, classifyResponse, createTelemetry, enforceAnalyticsPolicy, queueAnalyticsAction, setAnalyticsConsent, prepareBatch, pruneTelemetry, queueFeedback, telemetryStorageKey, uuidV7 } from './shared/capture';
+import { applyDelivery, captureRequest, classifyResponse, createTelemetry, closeDailySummaries, enqueue, enforceAnalyticsPolicy, queueAnalyticsAction, setAnalyticsConsent, prepareBatch, pruneTelemetry, queueFeedback, telemetryStorageKey, uuidV7 } from './shared/capture';
 import type { TelemetryState } from './shared/capture';
 import type { FeedbackInput, FeedbackResult, TelemetryStatus } from './shared/telemetry-types';
+import { dayMs, startTask, taskSnapshot, finishTask } from './shared/measurement';
 import { analyticsNoticeVersion } from './shared/telemetry-types';
 
 const host = import.meta.env.VITE_POSTHOG_HOST;
@@ -20,13 +21,20 @@ export async function readTelemetry(): Promise<TelemetryState> {
   const state = saved?.version === 1 ? saved : createTelemetry();
   const before = JSON.stringify(state);
   enforceAnalyticsPolicy(state);
+  closeDailySummaries(state, Date.now());
   pruneTelemetry(state, Date.now());
+  if (state.task?.outcome === 'active' && state.task.release !== release) {
+    state.task.outcome = 'incomplete'; state.task.revision++;
+    const event = taskSnapshot(state, state.task);
+    if (event) enqueue(state, event, 'behavior', Date.now());
+  }
   if (JSON.stringify(state) !== before) await chrome.storage.local.set({ [telemetryStorageKey]: state });
   return state;
 }
 export function telemetryStatus(state: TelemetryState): TelemetryStatus {
   return { configured, consent: state.consent, firstRunComplete: state.firstRunComplete,
     analyticsReference: state.consent ? state.installId : state.lastAnalyticsReference,
+    pendingDays: state.daily?.buckets.length || 0, task: state.task,
     pendingEvents: state.queue.filter(item => item.kind === 'behavior').length,
     pendingFeedback: state.queue.filter(item => item.kind === 'feedback').length,
     lastDelivery: state.lastDelivery, lastDeliveryAt: state.lastDeliveryAt, errorCode: state.errorCode };
@@ -38,8 +46,8 @@ function properties(campaignId: string | undefined, source: string, eventId: str
     ...(campaign ? { service_id: campaign.id.split('-syria-')[0], campaign_id: campaign.id, campaign_version: campaign.evidenceUpdatedAt } : {}),
     $geoip_disable: true };
 }
-export function queueBehavior(state: TelemetryState, event: string) {
-  if (configured) queueAnalyticsAction(state, event, release, Date.now());
+export function queueBehavior(state: TelemetryState, event: string, errorCode?: unknown, qa = false) {
+  if (configured) queueAnalyticsAction(state, event, release, Date.now(), qa || import.meta.env.VITE_TELEMETRY_ENVIRONMENT === 'qa' ? 'qa' : 'pilot', errorCode);
 }
 function validateFeedback(input: FeedbackInput) {
   if (input?.feedbackConsent !== true) throw new Error('Review the feedback notice and agree before sending.');
@@ -71,6 +79,18 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
     if (message.operation === 'firstRun') {
       state.firstRunComplete = true;
     }
+  } else if (message.operation === 'taskStart' || message.operation === 'taskFinish') {
+    if (fromPage) throw new Error('Use the optional pilot task in the toolbar.');
+    let event;
+    if (message.operation === 'taskStart') {
+      const task = startTask(state, message.mode as 'independent' | 'guided', release,
+        import.meta.env.VITE_TELEMETRY_ENVIRONMENT === 'qa' || message.qa === true ? 'qa' : 'pilot', Date.now());
+      event = taskSnapshot(state, task);
+    } else {
+      event = finishTask(state, String(message.taskId), message.reviewed === true,
+        message.help as 'none' | 'some' | 'unsure', message.incomplete === true, Date.now());
+    }
+    if (event && configured) enqueue(state, event, 'behavior', Date.now());
   } else if (message.operation === 'feedbackPrompt') {
     const now = Date.now();
     result = !state.promptLastAt || now - state.promptLastAt >= 7 * 86400000;
@@ -96,13 +116,16 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
   if (message.operation !== 'status') await chrome.storage.local.set({ [telemetryStorageKey]: state });
   if (result !== undefined) return result;
   const status = telemetryStatus(state);
-  if (fromPage) delete status.analyticsReference;
+  if (fromPage) { delete status.analyticsReference; delete status.task; }
   return status;
 }
 async function schedule() {
   const state = await serialize(readTelemetry);
-  if (!configured || !state.queue.length) { await chrome.alarms.clear(alarmName); return; }
-  await chrome.alarms.create(alarmName, { when: Math.max(Date.now() + 1000, Math.min(...state.queue.flatMap(item => [item.nextAttemptAt, item.queuedAt + 7 * 86400000]))) });
+  const nextDay = Math.floor(Date.now() / dayMs) * dayMs + dayMs;
+  const due = state.queue.flatMap(item => [item.nextAttemptAt, item.queuedAt + 7 * dayMs]);
+  if (state.daily?.buckets.length) due.push(nextDay);
+  if (!configured || !due.length) { await chrome.alarms.clear(alarmName); return; }
+  await chrome.alarms.create(alarmName, { when: Math.max(Date.now() + 1000, Math.min(...due)) });
 }
 export function flushTelemetry(): Promise<void> {
   if (flushing) return flushing;

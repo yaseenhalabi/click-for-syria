@@ -1,4 +1,4 @@
-# Click for Syria BETA 1.4.7
+# Click for Syria BETA 1.5.0
 
 ## Install from the Chrome Web Store
 
@@ -10,4 +10,4 @@ Unzip the manual package. For a first install, open `chrome://extensions`, enabl
 
 To update an existing unpacked installation, replace the contents of its existing `dist` folder with the new build. Keep its path so Chrome retains your settings. Click **Reload** on the extension card and refresh any already-open supported tabs.
 
-Verify version **1.4.7** on the extension card. Open the toolbar menu, choose a company, and review the email draft. You decide whether to send it in your email app.
+Verify version **1.5.0** on the extension card. Open the toolbar menu, choose a company, and review the email draft. You decide whether to send it in your email app.
