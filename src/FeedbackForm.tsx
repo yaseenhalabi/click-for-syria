@@ -15,7 +15,7 @@ function deliveryError(reason?: string) {
   }
 
 function deliveryMessage(result: FeedbackResult) {
-  return result.status === 'accepted' ? 'PostHog accepted your feedback for Faris. Thank you.' : result.status === 'queued' ? 'Saved on this device for retry for up to seven days. It has not reached PostHog yet. Keep the extension installed; delivery is not guaranteed.' : deliveryError(result.reason);
+  return result.status === 'accepted' ? 'Your feedback was submitted. Thank you for helping improve Click for Syria.' : result.status === 'queued' ? 'Saved on this device for retry for up to seven days. It has not reached PostHog yet. Keep the extension installed; delivery is not guaranteed.' : deliveryError(result.reason);
 }
 
 type Props = { campaignId?: string; serviceName?: string; source?: FeedbackSource; initialReason?: string; onClose?: () => void };
@@ -88,7 +88,7 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
   return <form className="cfs-feedback" onSubmit={event => { void send(event); }}>
     <div className="cfs-feedback-heading"><h2 ref={heading} tabIndex={-1}>Give feedback</h2>{onClose && <button type="button" onClick={onClose} aria-label="Close feedback">×</button>}</div>
     {serviceName && <p className="cfs-feedback-note">About {serviceName}</p>}
-    <p className="cfs-feedback-note">Faris Siddiqui will read your answers to improve the extension. Sending shares them with PostHog in the US, along with the form location, selected company (if shown), extension version, time and a feedback reference. A response about this project may suggest an interest in advocacy for Syria. Leave out names, political views and other sensitive details.</p>
+    <p className="cfs-feedback-note">Your feedback helps improve Click for Syria. Sending shares them with PostHog in the US, along with the form location, selected company (if shown), extension version, time and a feedback reference. A response about this project may suggest an interest in advocacy for Syria. Leave out names, political views and other sensitive details.</p>
     <fieldset disabled={delivery === 'sending' || complete}>
       <label htmlFor={`${id}-rating`}>{schema.questions.usefulness.question} <span>(optional)</span></label>
       <select id={`${id}-rating`} value={rating} onChange={event => setRating(event.target.value)}><option value="">Choose a rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}{value === 1 ? ' — Not useful' : value === 5 ? ' — Very useful' : ''}</option>)}</select>
@@ -100,7 +100,7 @@ export default function FeedbackForm({ campaignId, serviceName, source = 'popup'
       <label htmlFor={`${id}-context`}>{schema.questions.context.question}</label>
       <select id={`${id}-context`} value={context} onChange={event => setContext(event.target.value as FeedbackContext)}><option value="unknown">Not sure / prefer not to say</option><option value="natural">During normal browsing</option><option value="guided">A guided or assigned test</option><option value="internal-qa">Internal product QA</option></select>
       <p className="cfs-feedback-note">Feedback is optional and separate from usage sharing. You can request deletion with your feedback reference. <button className="cfs-feedback-copy" type="button" onClick={event => { if (event.nativeEvent.isTrusted) void openPrivacyNotice().catch(() => setStatus('Open Settings in the extension toolbar for the privacy notice.')); }}>Read the privacy notice</button></p>
-      <label className="cfs-feedback-consent"><input type="checkbox" checked={agreed} onChange={event => { if (event.nativeEvent.isTrusted) setAgreed(event.target.checked); }} /> I agree to share this feedback for Faris to review.</label>
+      <label className="cfs-feedback-consent"><input type="checkbox" checked={agreed} onChange={event => { if (event.nativeEvent.isTrusted) setAgreed(event.target.checked); }} /> I agree to share this feedback with Click for Syria.</label>
       <button className="cfs-feedback-submit" disabled={!agreed} type="submit">{delivery === 'sending' ? 'Sending…' : 'Send feedback'}</button>
     </fieldset>
     <p className="cfs-feedback-status" role="status" aria-live="polite">{status}</p>

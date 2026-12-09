@@ -13,10 +13,10 @@ npm run build:pilot
 node --test tests/*.test.ts tests/*.test.cjs
 node --experimental-vm-modules tests/packaged-privacy.cjs
 # Commit reviewed source and matching dist before packaging.
-python3 scripts/package-release.py --output releases/click-for-syria-1.5.4.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+python3 scripts/package-release.py --output releases/click-for-syria-1.5.5.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.5.4-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.4.zip and reload.
+Upload click-for-syria-1.5.5-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.5.zip and reload.
 
 ## Verify the release
 
@@ -55,3 +55,7 @@ See [survey contract and private dashboard](ONBOARDING-SURVEY.md). Run `node --e
 ## 1.5.4 issue context and optional survey explanation
 
 The opening now connects access restrictions to education, shared work and getting paid, explains the broad 2025 sanctions changes, and invites a request to restore access where permitted. Something else reveals an optional 300-character explanation; changing the selection clears it. Existing survey choices stay comparable. Dashboard queries accept schema/notice pairs 1/onboarding-1 and 2/onboarding-2; the private response log includes the explanation. The bundled and hosted notice disclose the new field. Separate usage consent and public stats are unchanged.
+
+## 1.5.5 product naming
+
+Survey and feedback explanations, consent labels, success messages and usage disclosures refer to Click for Syria. The privacy notice retains Faris Siddiqui once to identify the operator; existing support/privacy contact addresses remain. Data collection, processors, consent scope, schema versions, delivery semantics and permissions are unchanged. Existing survey/dashboard queries remain compatible.

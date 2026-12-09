@@ -67,7 +67,7 @@ const path = require('node:path');
   await page.getByRole('button',{name:'Feedback',exact:true}).click();
   const send=page.getByRole('button',{name:'Send feedback',exact:true});
   assert.equal(await send.isDisabled(),true);
-  const feedbackConsent=page.getByRole('checkbox',{name:'I agree to share this feedback for Faris to review.'});
+  const feedbackConsent=page.getByRole('checkbox',{name:'I agree to share this feedback with Click for Syria.'});
   await feedbackConsent.check();
   assert.equal(await send.isEnabled(),true);
   await feedbackConsent.uncheck();
