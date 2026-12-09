@@ -1,0 +1,29 @@
+name: Publish verified pilot
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pilot-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: beta
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -b
+      - run: node --test tests/*.test.ts tests/*.test.cjs
+      - run: node --experimental-vm-modules tests/packaged-privacy.cjs
+      - name: Publish or verify immutable release
+        run: python3 scripts/publish-release.py
+        env:
+          GH_TOKEN: ${{ github.token }}
