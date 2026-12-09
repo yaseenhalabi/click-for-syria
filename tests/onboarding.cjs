@@ -38,6 +38,7 @@ const path = require('node:path');
     await page.getByRole('button', { name: 'Notice', exact: true }).click();
     await page.screenshot({ path: path.join(evidence, '02-how-to.png'), fullPage: true });
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip survey', exact: true }).click();
     assert.equal(await page.locator('#first-run-usage-disclosure').isVisible(), true);
     assert.equal(await page.getByRole('checkbox').isChecked(), false);
     assert.equal(await page.getByRole('button', { name: 'Try it on Figma' }).isEnabled(), true);
@@ -69,6 +70,7 @@ const path = require('node:path');
     await page.getByRole('button', { name: 'Show welcome guide' }).click();
     const replay = await replayOpened;
     await replay.getByRole('button', { name: 'Skip introduction' }).click();
+    await replay.getByRole('button', { name: 'Skip survey', exact: true }).click();
     // Both narrow layout and dark OS preference keep the requested white product surface.
     await replay.setViewportSize({ width: 320, height: 850 });
     await replay.emulateMedia({ colorScheme: 'dark' });
@@ -97,6 +99,7 @@ const path = require('node:path');
     // A later guide replay retains the user's opt-in instead of resetting it.
     await replay.goto(base + '?welcome=1');
     await replay.getByRole('button', { name: 'Skip introduction' }).click();
+    await replay.getByRole('button', { name: 'Skip survey', exact: true }).click();
     assert.equal(await replay.getByRole('checkbox').isChecked(), true);
     await replay.getByRole('checkbox').uncheck();
     await replay.getByRole('button', { name: 'I’ll try it later' }).click();

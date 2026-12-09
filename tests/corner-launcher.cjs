@@ -96,6 +96,7 @@ const path = require('node:path');
     await page.waitForFunction(() => !!document.querySelector('#click-for-syria-host'));
     assert.equal(await launcher('PayPal').count(), 0);
     await settings.getByRole('button', {name: 'Skip introduction', exact: true}).click();
+    await settings.getByRole('button', { name: 'Skip survey', exact: true }).click();
     await settings.getByRole('button', {name: 'I’ll try it later', exact: true}).click();
     await settings.getByRole('button', {name: 'Open extension menu', exact: true}).click();
     await settings.getByRole('button', {name: 'Settings', exact: true}).click();

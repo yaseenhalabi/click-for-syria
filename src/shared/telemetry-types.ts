@@ -6,6 +6,7 @@ export interface FeedbackResult { submissionId: string; status: 'accepted' | 'qu
 export interface TelemetryStatus {
   configured: boolean; consent: boolean; firstRunComplete: boolean;
   analyticsReference?: string;
+  onboardingSurvey?: FeedbackResult;
   pendingDays?: number;
   task?: import('./measurement').PilotTask;
   pendingEvents: number; pendingFeedback: number;

@@ -40,3 +40,10 @@ html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; backgroun
   .onboarding-route { grid-template-columns: 1fr; gap: 14px; }
   .onboarding-sharing { padding: 14px; }
 }
+
+.onboarding-survey fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.onboarding-survey .field-label { margin-top: 18px; font-size: 15px; line-height: 1.4; }
+.onboarding-survey select { font-weight: 400; font-size: 15px; }
+.onboarding-survey-receipt { margin-top: 20px; border-top: 1px solid #d7e5dc; padding-top: 16px; }
+.onboarding-survey-receipt code { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .onboarding-progress { gap: 8px; } .onboarding-progress li { font-size: 11px; } }

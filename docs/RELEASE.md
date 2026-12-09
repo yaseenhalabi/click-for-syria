@@ -13,10 +13,10 @@ npm run build:pilot
 node --test tests/*.test.ts tests/*.test.cjs
 node --experimental-vm-modules tests/packaged-privacy.cjs
 # Commit reviewed source and matching dist before packaging.
-python3 scripts/package-release.py --output releases/click-for-syria-1.5.2.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+python3 scripts/package-release.py --output releases/click-for-syria-1.5.3.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.5.2-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.2.zip and reload.
+Upload click-for-syria-1.5.3-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.3.zip and reload.
 
 ## Verify the release
 
@@ -45,3 +45,9 @@ Fresh installations open a welcome tab. The three steps explain CFS, demonstrate
 Settings can reopen the guide. Existing consent, notice preferences and company hiding survive updates; the guide does not automatically reopen on an update. The notice version, data collection, permissions and public-stats contract are unchanged from 1.5.1. The existing 1.5.1 store submission is not replaced by building these packages.
 
 `tests/onboarding.cjs` checks automatic opening, the full disclosure, explicit opt-in and opt-out, the real on-page launcher, save/navigation failures and retry, website search, replay, and a narrow layout. `tests/upgrade.cjs` checks that updates keep preferences and do not open a welcome tab. Use an extracted 1.5.1 runtime with `PREVIOUS_NOTICE_VERSION=2026-12-08.2` for this release's upgrade check.
+
+## 1.5.3 optional welcome survey
+
+The guide now has four steps: the issue, how it works, an optional three-question survey, and the expanded usage-sharing choice. The survey has a visible Skip survey button before its fields and its own unchecked consent. It does not enable analytics. The issue explanation distinguishes signup, login and feature restrictions from whether a site loads, and explains that CFS does not unblock sites.
+
+See [survey contract and private dashboard](ONBOARDING-SURVEY.md). Run `node --experimental-vm-modules tests/onboarding-survey-worker.cjs` and `node tests/onboarding-survey-ui.cjs` against the extracted package as well as the existing checks. Both intercept ingestion, and no synthetic responses go to the production PostHog project. Use the retained 1.5.2 package for upgrade verification. The hosted and bundled privacy notices must match before distributing this version. No store submission is changed by building it.

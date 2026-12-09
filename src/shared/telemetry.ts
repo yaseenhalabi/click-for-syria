@@ -14,3 +14,5 @@ export const claimFeedbackPrompt = () => request<boolean>('feedbackPrompt');
 
 export const startPilotTask = (mode: 'independent' | 'guided', qa: boolean) => request<TelemetryStatus>('taskStart', { mode, qa });
 export const finishPilotTask = (taskId: string, reviewed: boolean, help: 'unknown' | 'none' | 'some' | 'unsure', incomplete: boolean) => request<TelemetryStatus>('taskFinish', { taskId, reviewed, help, incomplete });
+
+export const submitOnboardingSurvey = (input: import('./onboarding-survey').OnboardingSurveyInput) => request<FeedbackResult>('onboardingSurvey', { input });

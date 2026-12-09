@@ -3,11 +3,12 @@ import { campaigns } from './shared/campaigns';
 import { campaign as figma } from './shared/campaign';
 import type { TelemetryStatus } from './shared/engine';
 import UsageDisclosure from './UsageDisclosure';
+import OnboardingSurvey from './OnboardingSurvey';
 import miniLogo from './assets/click_for_syria_mini_logo.png';
 import './Onboarding.css';
 
 const websites = [...campaigns].sort((a, b) => a.service.localeCompare(b.service));
-type Step = 'why' | 'how' | 'privacy' | 'websites' | 'done';
+type Step = 'why' | 'how' | 'survey' | 'privacy' | 'websites' | 'done';
 
 export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
   telemetry: TelemetryStatus;
@@ -46,17 +47,19 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
   }
 
   const matches = websites.filter(item => item.service.toLowerCase().includes(query.trim().toLowerCase()));
-  const progress = step === 'why' ? 0 : step === 'how' ? 1 : 2;
+  const progress = step === 'why' ? 0 : step === 'how' ? 1 : step === 'survey' ? 2 : 3;
   return <section className="popup-section onboarding" aria-label="Welcome guide">
     {step !== 'done' && <ol className="onboarding-progress" aria-label="Welcome steps">
-      {['Why it exists', 'How to use it', 'Your choice'].map((label, i) => <li key={label} aria-current={progress === i ? 'step' : undefined}>{i + 1}. {label}</li>)}
+      {['The issue', 'How it works', 'About you', 'Your choice'].map((label, i) => <li key={label} aria-current={progress === i ? 'step' : undefined}>{i + 1}. {label}</li>)}
     </ol>}
     {step === 'why' && <>
       <h2 ref={heading} tabIndex={-1}>Browse as usual.<br />Speak up for access.</h2>
-      <p>People in Syria face reported restrictions on everyday online tools. When you visit a supported company’s website, Click for Syria offers a way to ask for better access.</p>
+      <p>People in Syria report being unable to sign up, sign in, or use features of some online services. That can limit access to tools for education, work and everyday life.</p>
+      <p>Access varies by service, account and feature. A website loading does not mean its tools are available. Click for Syria shows dated reports and helps you ask companies to review restrictions and explain who can use their services.</p>
+      <p className="muted">CFS does not unblock websites or guarantee a change. You review the evidence and decide whether to act.</p>
       <div className="onboarding-route"><p><strong>Visit a supported site</strong><span>Look for the Click for Syria notice or corner button.</span></p><p><strong>Make a request</strong><span>Review the report, edit an email, and decide whether to send it.</span></p></div>
       <p className="muted">No CFS account needed. You send every advocacy message yourself.</p>
-      <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how</button><button className="text-button" onClick={() => setStep('privacy')}>Skip introduction</button></div>
+      <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how</button><button className="text-button" onClick={() => setStep('survey')}>Skip introduction</button></div>
     </>}
     {step === 'how' && <>
       <h2 ref={heading} tabIndex={-1}>Look for us in the corner.</h2>
@@ -71,8 +74,9 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
       </div>
       <p className="muted">Minimize keeps the corner button. Close for this page removes it here. Hide company turns it off for that company.</p>
       <p className="onboarding-toolbar"><strong>You can also act from the toolbar.</strong> Pin Click for Syria in Chrome’s Extensions menu to see companies, prepare an email anytime, or change your settings.</p>
-      <div className="onboarding-actions"><button className="secondary" onClick={() => setStep('why')}>Back</button><button className="primary" onClick={() => setStep('privacy')}>Continue</button></div>
+      <div className="onboarding-actions"><button className="secondary" onClick={() => setStep('why')}>Back</button><button className="primary" onClick={() => setStep('survey')}>Continue</button></div>
     </>}
+    {step === 'survey' && <OnboardingSurvey telemetry={telemetry} onContinue={() => setStep('privacy')} onBack={() => setStep('how')} />}
     {step === 'privacy' && <>
       <h2 ref={heading} tabIndex={-1}>Ready to try it on a website?</h2>
       <p>We’ll open Figma so you can see CFS in context. Look for the notice or corner button. You don’t need to sign in or send an email.</p>
@@ -84,7 +88,7 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
         <p className="muted" role="status">{consent ? 'Usage sharing is selected. You can turn it off in Settings.' : 'Not selected. Usage sharing will stay off. All features still work.'}</p>
         {!telemetry.configured && <p className="muted">Usage sharing is not configured in this build. You can still use all the action tools.</p>}
       </div>
-      <div className="onboarding-actions"><button className="secondary" disabled={busy} onClick={() => setStep('how')}>Back</button><button className="primary" disabled={busy} onClick={() => { void finish(figma); }}>Try it on Figma</button></div>
+      <div className="onboarding-actions"><button className="secondary" disabled={busy} onClick={() => setStep('survey')}>Back</button><button className="primary" disabled={busy} onClick={() => { void finish(figma); }}>Try it on Figma</button></div>
       <p className="muted">Opens figma.com in a new tab. Nothing is sent automatically.</p>
       <div className="onboarding-links"><button className="text-button" disabled={busy} onClick={() => { void finish(); }}>I’ll try it later</button><button className="text-button" disabled={busy} onClick={() => setStep('websites')}>See supported websites</button></div>
     </>}

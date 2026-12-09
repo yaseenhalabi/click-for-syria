@@ -188,6 +188,7 @@ function App() {
           <p className="muted">Saved only on this device for emails you review. Leaving it blank is fine.</p>
         </details>
         <section className="popup-section">
+          {telemetry.onboardingSurvey && <div className="onboarding-survey-receipt"><h3>Your welcome survey</h3><p className="muted">Delivery: {telemetry.onboardingSurvey.status}. Survey reference: <code>{telemetry.onboardingSurvey.submissionId}</code>. For access or deletion, email <a href="mailto:faris@siddiqui.md">faris@siddiqui.md</a>. This survey is separate from usage sharing.</p></div>}
           <h3>Usage sharing</h3>
           <UsageDisclosure id="settings-usage-disclosure" />
           {telemetry.analyticsReference && <p className="muted">To request deletion of past events, email your reference to <a href="mailto:faris@siddiqui.md">faris@siddiqui.md</a>. Your reference is <code>{telemetry.analyticsReference}</code>. {telemetry.consent ? 'It stays on this device after you turn sharing off.' : 'Save it before opting in again, which creates a new reference.'}</p>}

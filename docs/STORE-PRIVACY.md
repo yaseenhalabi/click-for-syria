@@ -1,3 +1,13 @@
+# Current addition for 1.5.3
+
+The welcome guide includes a separately consented, optional three-question survey (interest, prior action, and barriers). It sends only chosen enumerated answers, a per-submission reference, time, release, schema, notice and environment metadata to PostHog US. It does not use the analytics installation ID, enable usage sharing, or collect names, email, location, browsing information or free text. Answers can reveal advocacy interest. Private results are reviewed by Faris; they do not feed public community stats. Skip sends nothing. The hosted notice includes this addition; permissions are unchanged.
+
+Reviewer walkthrough: Show me how → Continue → answer or Skip survey → review the expanded usage-sharing disclosure → Try it on Figma. The survey checkbox and Send answers are separate from the usage-sharing checkbox. Leave both off to use all action tools. Settings → Show welcome guide reopens the guide; a recent submitted survey shows its receipt instead of asking again.
+
+Carry this voluntary submission into the existing user-provided data/activity disclosures, and mention it in the PostHog host and storage justifications. Review saved store fields before uploading 1.5.3. The earlier 1.5.1 store submission is untouched by this work. The historical handoff below records earlier checks, not current listing status.
+
+---
+
 # Click for Syria BETA 1.5.1
 
 ## Publication status, December 8, 2026

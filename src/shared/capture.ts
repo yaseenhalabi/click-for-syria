@@ -1,3 +1,4 @@
+import { onboardingSurveyEvent, validOnboardingSurvey } from './onboarding-survey.ts';
 import { validEnvironment } from './telemetry-environment.ts';
 import { countAction, sealSummaries, validBehavior, dayMs } from './measurement.ts';
 import type { DailyMeasurement, PilotTask, Environment } from './measurement.ts';
@@ -24,7 +25,7 @@ export interface TelemetryState {
   consentVersion?: string; consentAt?: string; lastAnalyticsReference?: string;
   queue: QueuedEvent[]; feedback: Record<string, FeedbackReceipt>;
   lastDelivery: TelemetryStatus['lastDelivery']; lastDeliveryAt?: string; errorCode?: string;
-  promptLastAt?: number;
+  promptLastAt?: number; onboardingSurveyId?: string;
   daily?: DailyMeasurement; task?: PilotTask; taskAttempts?: number; taskAttemptsQa?: number;
 }
 export function createTelemetry(): TelemetryState { return { version: 1, consent: false, firstRunComplete: false, queue: [], feedback: {}, lastDelivery: 'never' }; }
@@ -79,7 +80,7 @@ export function enforceAnalyticsPolicy(state: TelemetryState) {
   }
   state.queue = state.queue.filter(item => {
     if (item.kind === 'feedback') {
-      const valid = item.event.event === 'survey sent' && Boolean(item.submissionId) &&
+      const valid = (item.event.event === 'survey sent' || (item.event.event === onboardingSurveyEvent && validOnboardingSurvey(item.event) && item.event.properties.submission_id === item.submissionId)) && Boolean(item.submissionId) &&
         validEnvironment(item.event.properties.environment) && item.event.properties.app === 'click-for-syria';
       if (item.submissionId && state.feedback[item.submissionId]) {
         const receipt = state.feedback[item.submissionId];
@@ -100,6 +101,7 @@ export function pruneTelemetry(state: TelemetryState, now: number) {
     return false;
   });
   for (const [id, receipt] of Object.entries(state.feedback)) if (receipt.at < now - 30 * 86400000) delete state.feedback[id];
+  if (state.onboardingSurveyId && !state.feedback[state.onboardingSurveyId]) delete state.onboardingSurveyId;
 }
 export function enqueue(state: TelemetryState, event: CaptureEvent, kind: QueuedEvent['kind'], now: number, submissionId?: string): boolean {
   pruneTelemetry(state, now);

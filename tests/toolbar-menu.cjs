@@ -14,6 +14,7 @@ const path = require('node:path');
   const url=`chrome-extension://${new URL(worker.url()).hostname}/index.html`;
   await page.goto(url);
   await page.getByRole('button',{name:'Skip introduction',exact:true}).click();
+    await page.getByRole('button', { name: 'Skip survey', exact: true }).click();
   const optIn=page.getByRole('checkbox',{name:'Yes, I agree to share these counts and task results to help improve CFS. (Optional)'});
   assert.equal(await optIn.isChecked(),false);
   const policyLink=page.getByRole('link',{name:'Privacy and deletion requests'});

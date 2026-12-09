@@ -195,9 +195,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const fromPage = !!sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''));
   if (fromPage && (!sender.url || !findCampaignForHostname(new URL(sender.url).hostname))) { sendResponse({ ok: false, error: 'Unsupported service.' }); return; }
   serialize(() => message.type === 'PILOT_ENGINE' ? handle(message, sender) : handleTelemetry(message, fromPage)).then(async result => {
-    if (message.type === 'PILOT_TELEMETRY' && message.operation === 'feedback') {
+    if (message.type === 'PILOT_TELEMETRY' && ['feedback', 'onboardingSurvey'].includes(message.operation)) {
       await Promise.race([flushTelemetry().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 8000))]);
-      const receipt = (await serialize(readTelemetry)).feedback[message.input?.submissionId];
+      const submissionId = (result as { submissionId?: string })?.submissionId || message.input?.submissionId;
+      const receipt = (await serialize(readTelemetry)).feedback[submissionId];
       sendResponse({ ok: true, result: receipt || result });
     } else {
       sendResponse({ ok: true, result });

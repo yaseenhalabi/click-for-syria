@@ -1,3 +1,5 @@
+import { createOnboardingSurvey, validateOnboardingSurvey } from './shared/onboarding-survey';
+import type { OnboardingSurveyInput } from './shared/onboarding-survey';
 import { telemetryEnvironment } from './shared/telemetry-environment';
 import schema from './shared/feedback-schema.json';
 import { campaigns } from './shared/campaigns';
@@ -36,6 +38,7 @@ export async function readTelemetry(): Promise<TelemetryState> {
 }
 export function telemetryStatus(state: TelemetryState): TelemetryStatus {
   return { configured, consent: state.consent, firstRunComplete: state.firstRunComplete,
+    onboardingSurvey: state.onboardingSurveyId ? state.feedback[state.onboardingSurveyId] : undefined,
     analyticsReference: state.consent ? state.installId : state.lastAnalyticsReference,
     pendingDays: state.daily?.buckets.length || 0, task: state.task,
     pendingEvents: state.queue.filter(item => item.kind === 'behavior').length,
@@ -99,6 +102,20 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
     const now = Date.now();
     result = !state.promptLastAt || now - state.promptLastAt >= 7 * 86400000;
     if (result) state.promptLastAt = now;
+  } else if (message.operation === 'onboardingSurvey') {
+    if (fromPage) throw new Error('Use the survey in the extension welcome guide.');
+    const input = message.input as OnboardingSurveyInput;
+    validateOnboardingSurvey(input);
+    const existing = state.onboardingSurveyId && state.feedback[state.onboardingSurveyId];
+    if (existing && existing.submissionId !== input.submissionId && existing.status !== 'error') return existing;
+    if (!configured || !environment) return { submissionId: input.submissionId, status: 'error', reason: 'unavailable' } satisfies FeedbackResult;
+    const canonical = JSON.stringify(Object.fromEntries(Object.entries(input.answers).sort(([a], [b]) => a.localeCompare(b))));
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+    const fingerprint = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    const now = Date.now();
+    const event = createOnboardingSurvey(input, release, state.task?.environment === 'qa' ? 'qa' : environment, now);
+    result = queueFeedback(state, event, input.submissionId, fingerprint, now);
+    if ((result as FeedbackResult).status !== 'error') state.onboardingSurveyId = input.submissionId;
   } else if (message.operation === 'feedback') {
     const input = message.input as FeedbackInput;
     validateFeedback(input);
@@ -120,7 +137,7 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
   if (message.operation !== 'status') await chrome.storage.local.set({ [telemetryStorageKey]: state });
   if (result !== undefined) return result;
   const status = telemetryStatus(state);
-  if (fromPage) { delete status.analyticsReference; delete status.task; }
+  if (fromPage) { delete status.analyticsReference; delete status.task; delete status.onboardingSurvey; }
   return status;
 }
 async function schedule() {
