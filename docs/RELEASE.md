@@ -4,7 +4,7 @@ Build both packages from the same extension directory. The manual ZIP contains i
 
 ## Build and package
 
-For Faris's installed copy, work only in `~/Downloads/click-for-syria-1.4.0` on `beta`. The folder name stays fixed when the version changes. Run `npm ci` when dependencies change, edit the source here, and run the build and tests below. Commit source and matching `dist/` together, push with `git push origin beta`, then click Reload for the existing extension in Chrome Profile 10. Refresh already-open supported tabs. Keep `.env.local`, installation backups, and release ZIPs out of Git. Older source folders are retained as archives.
+For Faris's installed copy, work only in `~/Downloads/click-for-syria` on `beta`. The folder name stays fixed when the version changes. The old `~/Downloads/click-for-syria-1.4.0` path is a compatibility symlink for Chrome’s existing registration; preserve it. Both paths reach the same checkout and `dist/`. Run `npm ci` when dependencies change, edit the source here, and run the build and tests below. Commit source and matching `dist/` together, push with `git push origin beta`, then click Reload for the existing extension in Chrome Profile 10. Refresh already-open supported tabs. Keep `.env.local`, installation backups, and release ZIPs out of Git. Older source folders are retained as archives.
 
 Use the public ingestion configuration in .env.example with the pilot PostHog project, approved survey ID, hosted site URL and pilot environment. Only the configured PostHog region receives host permission. Supply the site URL used in the build to the packaging command.
 
