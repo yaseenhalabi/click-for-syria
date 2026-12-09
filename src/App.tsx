@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { campaigns } from './shared/campaigns';
 import PopupDraft from './PopupDraft';
 import PilotTaskFlow from './PilotTaskFlow';
+import Onboarding from './Onboarding';
+import UsageDisclosure from './UsageDisclosure';
 import miniLogo from './assets/click_for_syria_mini_logo.png';
 import { findCampaignForHostname } from './shared/matching';
 import { pilotSiteUrl } from './shared/pilot';
@@ -25,18 +27,10 @@ const serviceList = [...campaigns].sort((a, b) => a.service.localeCompare(b.serv
 const statusLabels = { blocked: 'Reported blocked', partial: 'Partially available', uncertain: 'Access uncertain', available: 'Reported available' };
 const sum = (counts: EventCounts, names: (keyof EventCounts)[]) => names.reduce((total, name) => total + (counts[name] || 0), 0);
 
-function UsageDisclosure({ id }: { id: string }) {
-  return <div id={id} className="muted">
-    <p>Help Click for Syria improve action preparation. If you agree, PostHog in the US receives daily counts of details and previews opened, draft and report requests, copy attempts and successes, and limited action-failure codes. Optional pilot tasks also report steps, completion, review confirmation and whether you needed help. No company, page, draft, signature or clipboard contents are included.</p>
-    <p>A random installation ID links these pseudonymous records across days. Records include the observation date, extension and measurement versions, and consent details. Daily counts are sent after the day closes; delivery reveals network and arrival-time information. These actions can suggest an interest in advocacy for Syria.</p>
-    <p>Site encounters, reminders and notice funnels stay local under the separate local-count setting. Pending usage data expires within seven days; PostHog retains received events for one year under the current free plan, unless deleted earlier on request. Withdrawing stops collection and clears pending uploads and the active ID, but does not delete data already received. Faris Siddiqui can review the disclosed counts and task responses to improve the extension. All features work with sharing off. Feedback has separate consent. <a href={chrome.runtime.getURL('privacy.html')} target="_blank" rel="noreferrer">Privacy and deletion requests</a>.</p>
-  </div>;
-}
-
 function App() {
   const [snapshot, setSnapshot] = useState<PilotSnapshot | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetryStatus | null>(null);
-  const [firstRunConsent, setFirstRunConsent] = useState(false);
+  const [welcomeRequested, setWelcomeRequested] = useState(new URLSearchParams(window.location.search).has('welcome'));
   const [screen, setScreen] = useState<Screen>('home');
   const [query, setQuery] = useState('');
   const [currentId, setCurrentId] = useState('');
@@ -123,7 +117,7 @@ function App() {
   const matches = serviceList.filter(item => item.service.toLowerCase().includes(query.trim().toLowerCase()));
   const current = campaigns.find(item => item.id === currentId);
   const hidden = serviceList.filter(item => isServiceHidden(snapshot?.services[item.id], Date.now()));
-  const ready = telemetry?.firstRunComplete === true;
+  const ready = telemetry?.firstRunComplete === true && !welcomeRequested;
   return (
     <main className="popup">
       <header className="popup-header"><img src={miniLogo} alt="" /><h1>Click for Syria</h1></header>
@@ -133,15 +127,10 @@ function App() {
       <div ref={pageHeading}>
       {error && <p className="error" role="alert">{error}</p>}
       {!snapshot || !telemetry ? <p className="popup-section" role="status">Loading your settings…</p> : <>
-        {telemetry && !telemetry.firstRunComplete && <section className="popup-section onboarding">
-          <h2>Advocate as you browse</h2>
-          <p>See reported access issues as you browse. Choose any of the 25 services to review the evidence and email the company.</p>
-          <p className="muted">You control every advocacy message. Notices can be hidden or switched off anytime.</p>
-          <UsageDisclosure id="first-run-usage-disclosure" />
-          <label className="toggle-row"><span>I agree to share these counts and task results (optional)</span><input type="checkbox" aria-describedby="first-run-usage-disclosure" checked={firstRunConsent} disabled={busy || !telemetry.configured} onChange={event => setFirstRunConsent(event.target.checked)} /></label>
-          {!telemetry.configured && <p className="muted">Remote measurement is not configured in this build. You can still use the campaigns.</p>}
-          <button className="primary" type="button" disabled={busy} onClick={() => { void run(async () => { setTelemetry(await completeFirstRun({ telemetryConsent: firstRunConsent && telemetry.configured })); }); }}>Get started</button>
-        </section>}
+        {!ready && <Onboarding telemetry={telemetry} onComplete={async consent => {
+          setWelcomeRequested(true);
+          setTelemetry(await completeFirstRun({ telemetryConsent: consent }));
+        }} onOpenMenu={() => { setWelcomeRequested(false); navigate('home'); }} />}
         {ready && screen === 'pilot' && <PilotTaskFlow telemetry={telemetry} signature={preferences!.name} onStatus={setTelemetry} onFeedback={() => navigate('feedback')} />}
         {ready && screen === 'home' && <section className="popup-section">
           <h2 tabIndex={-1}>Choose a company to email</h2>
@@ -161,6 +150,7 @@ function App() {
         {ready && screen === 'settings' && <>
         <section className="popup-section"><h2 tabIndex={-1}>Settings</h2>
           <p className="muted">Installed version {chrome.runtime.getManifest().version}</p>
+          <button className="text-button" disabled={busy} onClick={() => { void run(async () => { await chrome.tabs.create({ url: chrome.runtime.getURL('index.html?welcome=1') }); }); }}>Show welcome guide</button>
           <label className="toggle-row"><span>Campaign notices enabled</span><input type="checkbox" checked={preferences!.enabled} disabled={busy} onChange={event => { void run(() => updatePilotSettings({ enabled: event.target.checked })); }} /></label>
           <fieldset className="notice-frequency"><legend>Notice frequency</legend>
             {frequencyFields.map(({ key, label, unit }) => <label key={key}>{label}

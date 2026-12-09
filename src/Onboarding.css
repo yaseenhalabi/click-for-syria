@@ -1,0 +1,42 @@
+html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; background: #fff; }
+.welcome-page .popup { max-width: 680px; margin: 32px auto; border: 1px solid #d7e5dc; border-radius: 12px; overflow: hidden; }
+.welcome-page .popup-header { background: #fff; padding: 20px 28px; }
+.welcome-page .onboarding { padding: 24px 28px; }
+.onboarding { background: #fff; font-size: 16px; }
+.onboarding h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.5px; margin: 0 0 16px; }
+.onboarding-progress { display: flex; list-style: none; padding: 0; margin: 0 0 26px; gap: 12px; }
+.onboarding-progress li { flex: 1; border-top: 3px solid #d7e5dc; padding-top: 8px; color: #52645a; font-size: 12px; }
+.onboarding-progress li[aria-current] { border-color: #006a4e; color: #192a24; font-weight: 650; }
+.onboarding-route { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; border-block: 1px solid #d7e5dc; padding: 18px 0; margin: 20px 0; }
+.onboarding-route p { margin: 0; }
+.onboarding-route span { display: block; font-size: 14px; color: #52645a; margin-top: 6px; }
+.onboarding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 12px; }
+.onboarding-actions .primary { flex: 1; width: auto; }
+.onboarding-instructions { padding-left: 22px; margin: 0 0 20px; }
+.onboarding-instructions li { padding-left: 4px; margin-bottom: 10px; line-height: 1.5; }
+.onboarding-example { border: 1px solid #d7e5dc; border-radius: 8px; margin: 18px 0; overflow: hidden; }
+.onboarding-demo-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-bottom: 1px solid #d7e5dc; padding: 4px 14px; font-size: 13px; }
+.onboarding-demo-tabs span { margin-right: auto; color: #52645a; }
+.onboarding-demo-tabs button[aria-pressed=true] { color: #006a4e; font-weight: 700; text-decoration-thickness: 2px; }
+.onboarding-demo-content { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.onboarding-demo-content textarea { font-size: 14px; line-height: 1.5; margin: 0; }
+.onboarding-notice { max-width: 324px; align-self: flex-end; border: 1px solid #adc6ba; border-left: 4px solid #006a4e; border-radius: 8px; padding: 14px; }
+.onboarding-notice h3 { margin-top: 0; }
+.onboarding-notice p, .onboarding-notice button { font-size: 14px; }
+.onboarding-corner-logo { align-self: flex-end; width: 48px; height: 48px; object-fit: contain; padding: 7px; border: 1px solid #d7e5dc; border-radius: 50%; }
+.onboarding-toolbar { border-top: 1px solid #d7e5dc; padding-top: 16px; font-size: 14px; }
+.onboarding-sharing { border: 1px solid #adc6ba; border-top: 3px solid #006a4e; border-radius: 8px; padding: 18px; margin-top: 20px; background: #fff; }
+.onboarding-sharing h3 { margin-top: 0; }
+.onboarding-consent { display: flex; align-items: flex-start; gap: 12px; border-top: 1px solid #d7e5dc; padding-top: 16px; margin: 16px 0 12px; font-size: 14px; font-weight: 650; line-height: 1.5; }
+.onboarding-consent input { margin: 1px 0 0; }
+.onboarding-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+#welcome-company-search { width: 100%; font: inherit; border: 1px solid #8fa399; border-radius: 6px; padding: 10px; margin: 8px 0; }
+.onboarding-websites { max-height: none; overflow: visible; }
+.onboarding-error { color: #9c291b; margin-top: 16px; }
+@media (max-width: 480px) {
+  .welcome-page .popup { margin: 0; border: 0; border-radius: 0; }
+  .welcome-page .popup-header, .welcome-page .onboarding { padding: 18px; }
+  .onboarding h2 { font-size: 24px; }
+  .onboarding-route { grid-template-columns: 1fr; gap: 14px; }
+  .onboarding-sharing { padding: 14px; }
+}

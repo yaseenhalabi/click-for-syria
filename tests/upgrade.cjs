@@ -28,6 +28,7 @@ const path = require('node:path');
     }
     const page = await context.newPage();
     await page.goto(`chrome-extension://${id}/index.html`);
+    if (reload) assert.equal(context.pages().some(tab => tab.url().includes('?welcome=1')), false, 'Updates must not reopen the welcome guide');
     const send = async (type, operation, values = {}) => {
       const response = await page.evaluate(message => chrome.runtime.sendMessage(message), {type, operation, ...values});
       assert.equal(response.ok, true, JSON.stringify(response));

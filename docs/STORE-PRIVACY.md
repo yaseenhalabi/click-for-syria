@@ -55,9 +55,9 @@ Data-category review for the dashboard:
 
 These are mappings from the inspected implementation. Confirm the exact checkbox definitions after a store item exists. Local-only handling still requires disclosure under [Google's user-data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq); the [dashboard guide](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) requires the listing and policy to agree. The extension does not intentionally collect passwords, authentication cookies, payment details, health data or page contents. Broad host permissions are not evidence that those data are collected. Do not make an account-wide certification without checking actual operations.
 
-## Reviewer walkthrough
+## Reviewer walkthrough for 1.5.2
 
-Install the store ZIP, open the toolbar and leave usage sharing off on the welcome screen. Open a fresh tab at https://www.figma.com/ to see the notice or corner launcher. Open the toolbar, search for PayPal and review an editable draft. Opening Gmail passes the draft to Gmail. No message needs to be sent. Settings contains both the usage switch and the bundled privacy notice. Feedback has a separate consent choice.
+Install the store ZIP. A welcome tab opens automatically: choose Show me how, then Continue. Leave the optional usage-sharing checkbox off and choose Try it on Figma to see the notice or corner launcher. Settings → Show welcome guide reopens the guide. This release changes onboarding only; it retains the 1.5.1 privacy notice and collection contract. Open the toolbar, search for PayPal and review an editable draft. Opening Gmail passes the draft to Gmail. No message needs to be sent. Settings contains both the usage switch and the bundled privacy notice. Feedback has a separate consent choice.
 
 ## Before public distribution
 

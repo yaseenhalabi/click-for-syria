@@ -206,7 +206,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }).catch(error => sendResponse({ ok: false, error: error instanceof Error ? error.message : 'Settings could not be saved.' }));
   return true;
 });
-chrome.runtime.onInstalled.addListener(() => { void serialize(async () => { const now = Date.now(); await chrome.storage.local.set({ [engineStorageKey]: await readState(now) }); }); });
+chrome.runtime.onInstalled.addListener(details => {
+  void serialize(async () => {
+    const now = Date.now();
+    await chrome.storage.local.set({ [engineStorageKey]: await readState(now) });
+    if (details.reason === 'install' && !(await readTelemetry()).firstRunComplete) {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('index.html?welcome=1') });
+    }
+  }).catch(() => undefined); // The toolbar remains an entry point if the welcome tab cannot open.
+});
 chrome.tabs.onRemoved.addListener(tabId => {
   void serialize(async () => {
     const now = Date.now();
