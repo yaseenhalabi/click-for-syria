@@ -58,3 +58,25 @@ test('changed answers under the same submission cannot overwrite a saved respons
   assert.equal(changed.status, 'error'); assert.equal(changed.reason, 'changed_submission');
   assert.equal(state.queue.length, 1);
 });
+
+test('optional other explanation is bounded and only valid with its choice and new notice', () => {
+  const answer = { ...input(), answers: { barrier: 'Something else', barrier_detail: 'I need a translated draft.' } };
+  const event = createOnboardingSurvey(answer, '1.5.4', 'pilot', now);
+  assert.equal(event.properties.survey_schema, 2);
+  assert.equal(event.properties.survey_notice_version, 'onboarding-2');
+  assert.ok(validOnboardingSurvey(event));
+  for (const answers of [{barrier_detail:'Unattached'}, {barrier:'Time or effort',barrier_detail:'Hidden stale answer'}, {barrier:'Something else',barrier_detail:'x'.repeat(301)}, {barrier:'Something else',barrier_detail:'   '}]) {
+    assert.throws(() => validateOnboardingSurvey({...input(), answers}));
+    assert.equal(validOnboardingSurvey({...event, properties:{...event.properties,barrier:undefined,barrier_detail:undefined,...answers}}),false);
+  }
+  validateOnboardingSurvey({...input(), answers:{barrier:'Something else'}});
+  const legacy = createOnboardingSurvey(input(), '1.5.3', 'pilot', now);
+  Object.assign(legacy.properties,{survey_schema:1,survey_notice_version:'onboarding-1'});
+  assert.ok(validOnboardingSurvey(legacy), 'Existing queued choices retain their original consent contract');
+  legacy.properties.barrier_detail='Never authorized under the older notice';
+  assert.equal(validOnboardingSurvey(legacy),false);
+  const state=createTelemetry();
+  queueFeedback(state,event,answer.submissionId,'detail',now);
+  setAnalyticsConsent(state,false,now+1);
+  assert.equal(prepareBatch(state,now+1)[0].event.properties.barrier_detail,answer.answers.barrier_detail);
+});

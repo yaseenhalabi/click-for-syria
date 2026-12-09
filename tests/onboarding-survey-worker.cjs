@@ -3,7 +3,7 @@ const { webcrypto } = require('node:crypto');
 const { worker, stateKey, page } = require('./packaged-privacy.cjs');
 (async () => {
   const u = await worker();
-  const input = { submissionId: webcrypto.randomUUID(), surveyConsent: true, noticeVersion: 'onboarding-1', answers: { interest: 'Very interested', prior_action: 'No, but I had considered it', barrier: 'Not sure how to help' } };
+  const input = { submissionId: webcrypto.randomUUID(), surveyConsent: true, noticeVersion: 'onboarding-2', answers: { interest: 'Very interested', prior_action: 'No, but I had considered it', barrier: 'Something else', barrier_detail: 'I need a translated draft.' } };
   const send = (value = input, sender) => u.send('PILOT_TELEMETRY', 'onboardingSurvey', { input: value }, sender);
   assert.equal((await send({...input, surveyConsent: false})).ok, false);
   assert.equal((await send(input, page)).ok, false);
@@ -15,6 +15,7 @@ const { worker, stateKey, page } = require('./packaged-privacy.cjs');
   const event = u.actions()[0];
   assert.equal(event.event, 'onboarding_survey_submitted');
   assert.equal(event.properties.environment, 'pilot');
+  assert.equal(event.properties.barrier_detail,'I need a translated draft.');
   assert.equal(event.distinct_id, 'onboarding_' + input.submissionId);
   assert.equal(event.options.process_person_profile, false);
   assert.equal((await send()).result.status, 'accepted');

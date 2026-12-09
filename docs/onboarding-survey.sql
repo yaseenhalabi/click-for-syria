@@ -11,8 +11,8 @@ WITH responses AS (
     AND properties.app = 'click-for-syria'
     AND properties.environment = 'pilot'
     AND properties.source = 'onboarding'
-    AND properties.survey_schema = 1
-    AND properties.survey_notice_version = 'onboarding-1'
+    AND ((properties.survey_schema = 1 AND properties.survey_notice_version = 'onboarding-1')
+      OR (properties.survey_schema = 2 AND properties.survey_notice_version = 'onboarding-2'))
     AND properties.survey_consent = true
     AND isNotNull(properties.submission_id)
     AND toString(properties.submission_id) != ''
@@ -34,8 +34,8 @@ WITH responses AS (
     AND properties.app = 'click-for-syria'
     AND properties.environment = 'pilot'
     AND properties.source = 'onboarding'
-    AND properties.survey_schema = 1
-    AND properties.survey_notice_version = 'onboarding-1'
+    AND ((properties.survey_schema = 1 AND properties.survey_notice_version = 'onboarding-1')
+      OR (properties.survey_schema = 2 AND properties.survey_notice_version = 'onboarding-2'))
     AND properties.survey_consent = true
     AND isNotNull(properties.submission_id)
     AND toString(properties.submission_id) != ''
@@ -59,8 +59,8 @@ WITH responses AS (
     AND properties.app = 'click-for-syria'
     AND properties.environment = 'pilot'
     AND properties.source = 'onboarding'
-    AND properties.survey_schema = 1
-    AND properties.survey_notice_version = 'onboarding-1'
+    AND ((properties.survey_schema = 1 AND properties.survey_notice_version = 'onboarding-1')
+      OR (properties.survey_schema = 2 AND properties.survey_notice_version = 'onboarding-2'))
     AND properties.survey_consent = true
     AND isNotNull(properties.submission_id)
     AND toString(properties.submission_id) != ''
@@ -84,8 +84,8 @@ WITH responses AS (
     AND properties.app = 'click-for-syria'
     AND properties.environment = 'pilot'
     AND properties.source = 'onboarding'
-    AND properties.survey_schema = 1
-    AND properties.survey_notice_version = 'onboarding-1'
+    AND ((properties.survey_schema = 1 AND properties.survey_notice_version = 'onboarding-1')
+      OR (properties.survey_schema = 2 AND properties.survey_notice_version = 'onboarding-2'))
     AND properties.survey_consent = true
     AND isNotNull(properties.submission_id)
     AND toString(properties.submission_id) != ''
@@ -103,18 +103,19 @@ WITH responses AS (
     argMax(toString(properties.extension_version), timestamp) AS release,
     argMax(ifNull(toString(properties.interest), 'Not answered'), timestamp) AS interest,
     argMax(ifNull(toString(properties.prior_action), 'Not answered'), timestamp) AS prior_action,
-    argMax(ifNull(toString(properties.barrier), 'Not answered'), timestamp) AS barrier
+    argMax(ifNull(toString(properties.barrier), 'Not answered'), timestamp) AS barrier,
+    argMax(ifNull(toString(properties.barrier_detail), ''), timestamp) AS barrier_detail
   FROM events
   WHERE event = 'onboarding_survey_submitted'
     AND properties.app = 'click-for-syria'
     AND properties.environment = 'pilot'
     AND properties.source = 'onboarding'
-    AND properties.survey_schema = 1
-    AND properties.survey_notice_version = 'onboarding-1'
+    AND ((properties.survey_schema = 1 AND properties.survey_notice_version = 'onboarding-1')
+      OR (properties.survey_schema = 2 AND properties.survey_notice_version = 'onboarding-2'))
     AND properties.survey_consent = true
     AND isNotNull(properties.submission_id)
     AND toString(properties.submission_id) != ''
     AND timestamp >= now() - INTERVAL 30 DAY
   GROUP BY submission_id
 )
-SELECT submitted_at, submission_id, interest, prior_action, barrier, release FROM responses ORDER BY submitted_at DESC LIMIT 1000;
+SELECT submitted_at, submission_id, interest, prior_action, barrier, barrier_detail, release FROM responses ORDER BY submitted_at DESC LIMIT 1000;

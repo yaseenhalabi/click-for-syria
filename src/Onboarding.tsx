@@ -54,9 +54,10 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
     </ol>}
     {step === 'why' && <>
       <h2 ref={heading} tabIndex={-1}>Browse as usual.<br />Speak up for access.</h2>
-      <p>People in Syria report being unable to sign up, sign in, or use features of some online services. That can limit access to tools for education, work and everyday life.</p>
-      <p>Access varies by service, account and feature. A website loading does not mean its tools are available. Click for Syria shows dated reports and helps you ask companies to review restrictions and explain who can use their services.</p>
-      <p className="muted">CFS does not unblock websites or guarantee a change. You review the evidence and decide whether to act.</p>
+      <p>The tools you use every day can be out of reach for people in Syria. For a student, that can mean missing a course. For a designer, being shut out of a team project. For a freelancer, being unable to get paid.</p>
+      <p>Technology companies restricted access during years of sanctions. The U.S. and EU lifted broad economic sanctions in 2025, but some services still restrict access and some legal limits remain.</p>
+      <p>Click for Syria helps you push for change. When you visit a supported company’s website, you can read the evidence and send a personal request to review restrictions and restore access where permitted. You don’t need to be in Syria to help.</p>
+      <p className="muted"><a href="https://www.clickforsyria.com/#why-access" target="_blank" rel="noreferrer">Read the context and sources</a>.</p>
       <div className="onboarding-route"><p><strong>Visit a supported site</strong><span>Look for the Click for Syria notice or corner button.</span></p><p><strong>Make a request</strong><span>Review the report, edit an email, and decide whether to send it.</span></p></div>
       <p className="muted">No CFS account needed. You send every advocacy message yourself.</p>
       <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how</button><button className="text-button" onClick={() => setStep('survey')}>Skip introduction</button></div>

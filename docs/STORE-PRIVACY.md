@@ -1,3 +1,7 @@
+# Current addition for 1.5.4
+
+The optional welcome survey now allows a 300-character explanation when Something else is selected. It is sent as written only with the separate survey agreement and Send answers. The form asks people to omit names, contact details and private information. Update the voluntary user-provided communications disclosure to include this text. Survey schema 2 uses notice onboarding-2; original choice-only queued submissions keep their old contract. No permission or behavioral-analytics collection changes. The hosted privacy notice includes this addition. Existing store submissions remain untouched.
+
 # Current addition for 1.5.3
 
 The welcome guide includes a separately consented, optional three-question survey (interest, prior action, and barriers). It sends only chosen enumerated answers, a per-submission reference, time, release, schema, notice and environment metadata to PostHog US. It does not use the analytics installation ID, enable usage sharing, or collect names, email, location, browsing information or free text. Answers can reveal advocacy interest. Private results are reviewed by Faris; they do not feed public community stats. Skip sends nothing. The hosted notice includes this addition; permissions are unchanged.
