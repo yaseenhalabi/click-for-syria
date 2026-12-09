@@ -4,7 +4,7 @@ import { createTelemetry, setAnalyticsConsent, queueAnalyticsAction, prepareBatc
 import { dayMs, startTask, taskStep, finishTask, taskSnapshot, validBehavior, summaryCounters } from '../src/shared/measurement.ts';
 const now = Date.parse('2026-12-08T12:00:00Z');
 function consent() { const s = createTelemetry(); setAnalyticsConsent(s, true, now); return s; }
-test('no backfill, no partial-day uploads or zero-activity heartbeat; daily count allowlist', () => {
+test('no backfill, five-minute batching and no zero-activity heartbeat; daily count allowlist', () => {
   const s = createTelemetry();
   queueAnalyticsAction(s, 'message_copied', '1.5.0', now, 'pilot');
   assert.equal(s.daily, undefined);
@@ -19,7 +19,7 @@ test('no backfill, no partial-day uploads or zero-activity heartbeat; daily coun
   assert.equal(batch.length,1);
   const p=batch[0].event.properties;
   assert.equal(p.count_message_copied,1); assert.equal(p.count_failure_clipboard_unavailable,1);
-  assert.equal(p.observation_date,'2026-12-08'); assert.equal(p.measurement_schema,2);
+  assert.equal(p.observation_date,'2026-12-08'); assert.equal(p.measurement_schema,3);
   assert.equal(Object.keys(p).length,9+summaryCounters.length);
   assert.ok(validBehavior(batch[0].event,s));
   assert.deepEqual(prepareBatch(s,now+dayMs+1),[]);
@@ -57,8 +57,8 @@ test('unknown fields, nested payloads, legacy streams and malformed values are r
     const bad=structuredClone(good); bad.properties[field]={private:'secret'}; assert.equal(validBehavior(bad,s),false,field);
   }
   for(const value of [-1,NaN,Infinity,1.2,'1']) {const bad=structuredClone(good); bad.properties.count_message_copied=value; assert.equal(validBehavior(bad,s),false);}
-  const bad=structuredClone(good); bad.properties.measurement_schema=3; assert.equal(validBehavior(bad,s),false);
-  bad.properties.measurement_schema=2; bad.event='message_copied'; assert.equal(validBehavior(bad,s),false);
+  const bad=structuredClone(good); bad.properties.measurement_schema=4; assert.equal(validBehavior(bad,s),false);
+  bad.properties.measurement_schema=3; bad.event='message_copied'; assert.equal(validBehavior(bad,s),false);
   s.queue[0].event.properties.service_id='secret'; enforceAnalyticsPolicy(s); assert.deepEqual(s.queue,[]);
 });
 test('task starts are denominators before success, attempts are numbered, unknown/incomplete/guided remain explicit', () => {
@@ -91,4 +91,38 @@ test('QA attempts never consume the first participant attempt ordinal',()=>{
   finishTask(s,qa.id,false,'unknown',true,now+1);
   const pilot=startTask(s,'independent','1.5.0','pilot',now+2);
   assert.equal(qa.attempt,1); assert.equal(pilot.attempt,1);
+});
+
+test('five-minute batches send only new counts; retries and day rollover do not duplicate actions', () => {
+  const s=consent();
+  queueAnalyticsAction(s,'message_copied','1.5.6',now,'pilot');
+  assert.deepEqual(prepareBatch(s,now+299999),[]);
+  const first=prepareBatch(s,now+300000);
+  assert.equal(first.length,1); assert.equal(first[0].event.event,'action_summary');
+  assert.equal(first[0].event.properties.count_message_copied,1);
+  const retry=prepareBatch(s,now+360000);
+  assert.equal(retry[0].event.uuid,first[0].event.uuid);
+  assert.equal(retry[0].requestId,first[0].requestId);
+  s.queue=[]; // acknowledged
+  queueAnalyticsAction(s,'message_copied','1.5.6',now+360001,'pilot');
+  queueAnalyticsAction(s,'message_copied','1.5.6',now+360002,'pilot');
+  const second=prepareBatch(s,now+660001);
+  assert.equal(second.length,1); assert.equal(second[0].event.properties.count_message_copied,2);
+  assert.notEqual(second[0].event.uuid,first[0].event.uuid);
+  s.queue=[];
+  assert.deepEqual(prepareBatch(s,now+dayMs),[]);
+  const midnight=Date.parse('2026-12-09T00:00:00Z');
+  const rollover=consent();
+  queueAnalyticsAction(rollover,'report_opened','1.5.6',midnight-60000,'pilot');
+  const last=prepareBatch(rollover,midnight);
+  assert.equal(last[0].event.properties.observation_date,'2026-12-08');
+  assert.equal(last[0].event.properties.count_report_opened,1);
+});
+
+test('the previous daily-upload agreement does not authorize frequent batches', () => {
+ const s=consent(); s.consentVersion='2026-12-08.2'; s.firstRunComplete=true;
+ enforceAnalyticsPolicy(s);
+ assert.equal(s.consent,false); assert.equal(s.firstRunComplete,false);
+ queueAnalyticsAction(s,'message_copied','1.5.6',now,'pilot');
+ assert.deepEqual(prepareBatch(s,now+300000),[]);
 });

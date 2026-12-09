@@ -16,7 +16,7 @@ const expected=process.env.EXPECT_ENV;
    assert.equal(status.configured,true); await u.ok('PILOT_TELEMETRY','consent',{enabled:true,noticeVersion});
    for(const event of ['draft_launch_requested','message_copied','report_opened','report_link_copied']) await u.event(event);
    await u.advance(86400000);
-   const summary=u.actions()[0]; assert.equal(summary.event,'daily_summary'); assert.equal(summary.properties.environment,expected); assert.equal(summary.properties.app,'click-for-syria');
+   const summary=u.actions()[0]; assert.equal(summary.event,'action_summary'); assert.equal(summary.properties.environment,expected); assert.equal(summary.properties.app,'click-for-syria');
    const input={submissionId:crypto.randomUUID(),feedbackConsent:true,answers:{'983b1b23-90dd-5072-9f22-fb82854b0cc3':'4'}};
    await u.ok('PILOT_TELEMETRY','feedback',{input});
    assert.equal(u.actions().at(-1).properties.environment,expected);

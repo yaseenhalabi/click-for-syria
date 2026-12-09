@@ -1,1 +1,1 @@
-import './assets/background.ts-DAcwDiYa.js';
+import './assets/background.ts-BulJDXtd.js';

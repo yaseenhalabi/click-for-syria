@@ -2,12 +2,13 @@ import { validEnvironment } from './telemetry-environment.ts';
 import { analyticsNoticeVersion } from './telemetry-types.ts';
 import type { CaptureEvent, TelemetryState } from './capture.ts';
 
-export const measurementSchema = 2;
+export const measurementSchema = 3;
+export const summaryDelayMs = 5 * 60 * 1000;
 export const dayMs = 86400000;
 export const summaryCounters = ['campaign_opened', 'email_previewed', 'draft_launch_requested', 'message_copy_requested', 'message_copied', 'report_opened', 'report_link_copy_requested', 'report_link_copied', 'failure_clipboard_unavailable', 'failure_draft_blocked'] as const;
 export type SummaryCounter = typeof summaryCounters[number];
 export type Environment = 'pilot' | 'qa';
-export interface DailyBucket { day: string; release: string; environment: Environment; counts: Partial<Record<SummaryCounter, number>>; capped: boolean }
+export interface DailyBucket { dueAt: number; day: string; release: string; environment: Environment; counts: Partial<Record<SummaryCounter, number>>; capped: boolean }
 export interface DailyMeasurement { buckets: DailyBucket[]; closedBefore: string }
 export interface PilotTask {
   id: string; attempt: number; mode: 'independent' | 'guided'; release: string; environment: Environment;
@@ -34,7 +35,7 @@ export function countAction(state: TelemetryState, name: string, release: string
   let bucket = daily.buckets.find(item => item.day === day && item.release === release && item.environment === environment);
   if (!bucket) {
     if (daily.buckets.length >= 32) return;
-    bucket = { day, release, environment, counts: {}, capped: false };
+    bucket = { dueAt: now + summaryDelayMs, day, release, environment, counts: {}, capped: false };
     daily.buckets.push(bucket);
   }
   const value = bucket.counts[counter as SummaryCounter] || 0;
@@ -45,10 +46,11 @@ export function sealSummaries(state: TelemetryState, now: number): CaptureEvent[
   if (!validConsent(state) || !state.daily) return [];
   const day = utcDay(now);
   const oldest = utcDay(now - 6 * dayMs);
-  const closed = state.daily.buckets.filter(item => item.day < day && item.day >= oldest);
-  state.daily.buckets = state.daily.buckets.filter(item => item.day >= day && item.day >= oldest);
+  const due = (item: DailyBucket) => item.day < day || item.dueAt <= now;
+  const closed = state.daily.buckets.filter(item => due(item) && item.day >= oldest);
+  state.daily.buckets = state.daily.buckets.filter(item => !due(item) && item.day >= oldest);
   if (day > state.daily.closedBefore) state.daily.closedBefore = day;
-  return closed.map(bucket => event(state, 'daily_summary', bucket.day, {
+  return closed.map(bucket => event(state, 'action_summary', bucket.day, {
     ...base(state, bucket.release, bucket.environment, bucket.day), capped: bucket.capped,
     ...Object.fromEntries(summaryCounters.map(key => [`count_${key}`, bucket.counts[key] || 0])),
   }));
@@ -105,7 +107,7 @@ export function validBehavior(event: CaptureEvent, state: TelemetryState): boole
     Object.keys(event).some(key => !['event', 'uuid', 'distinct_id', 'timestamp', 'options', 'properties'].includes(key)) ||
     Object.keys(event.options).some(key => key !== 'process_person_profile')) return false;
   const integer = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-  if (event.event === 'daily_summary') return typeof p.capped === 'boolean' &&
+  if (event.event === 'action_summary') return typeof p.capped === 'boolean' &&
     Object.keys(p).every(key => [...commonKeys, 'capped', ...summaryCounters.map(key => `count_${key}`)].includes(key)) &&
     summaryCounters.every(key => integer(p[`count_${key}`], 0, 100000));
   if (event.event === 'pilot_task') return Object.keys(p).every(key => [...commonKeys, ...taskKeys].includes(key)) &&

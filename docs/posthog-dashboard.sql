@@ -1,9 +1,8 @@
--- Dashboard 2454946, project 789561. Schema 2. Verified December 8, 2026.
--- Rolling 30-day observation windows; no extension-version filters. QA excluded.
+-- Dashboard 2454946, schema-2 daily totals and schema-3 action batches.
 
--- 66axLY9w: CFS | Daily preparation and failures by release (schema 2)
+-- 66axLY9w: CFS | Action preparation and failures by release (schemas 2 and 3)
 SELECT properties.extension_version AS release,
-  count() AS received_daily_records,
+  count() AS received_summary_records,
   uniqExact(distinct_id) AS contributing_installations,
   sum(toInt(properties.count_campaign_opened)) AS details,
   sum(toInt(properties.count_email_previewed)) AS previews,
@@ -18,23 +17,23 @@ SELECT properties.extension_version AS release,
   countIf(properties.capped = true) AS capped_records,
   max(properties.observation_date) AS latest_observation_date
 FROM events
-WHERE event = 'daily_summary' AND properties.$lib = 'click-for-syria'
-  AND properties.measurement_schema = 2
+WHERE ((event = 'daily_summary' AND properties.measurement_schema = 2) OR (event = 'action_summary' AND properties.measurement_schema = 3 AND properties.consent_version = '2026-12-08.3'))
+  AND (properties.app = 'click-for-syria' OR properties.$lib = 'click-for-syria')
   AND properties.environment = 'pilot'
   AND notEmpty(ifNull(toString(properties.consent_version), ''))
   AND properties.consent_at IS NOT NULL
   AND timestamp >= now() - INTERVAL 30 DAY
 GROUP BY release ORDER BY release DESC;
 
--- g3rzuDsm: CFS | Repeat action-taking on later days (schema 2)
+-- g3rzuDsm: CFS | Repeat action-taking on later days (schemas 2 and 3)
 SELECT count() AS installations_with_action,
   countIf(action_days > 1) AS installations_on_multiple_days,
   round(100.0 * countIf(action_days > 1) / nullIf(count(), 0), 1) AS repeat_action_percent
 FROM (
   SELECT distinct_id, uniqExact(properties.observation_date) AS action_days
   FROM events
-  WHERE event = 'daily_summary' AND properties.$lib = 'click-for-syria'
-  AND properties.measurement_schema = 2
+  WHERE ((event = 'daily_summary' AND properties.measurement_schema = 2) OR (event = 'action_summary' AND properties.measurement_schema = 3 AND properties.consent_version = '2026-12-08.3'))
+  AND (properties.app = 'click-for-syria' OR properties.$lib = 'click-for-syria')
   AND properties.environment = 'pilot'
   AND notEmpty(ifNull(toString(properties.consent_version), ''))
   AND properties.consent_at IS NOT NULL
@@ -116,8 +115,8 @@ FROM (
     argMax(properties.help, toInt(properties.revision)) AS help,
     argMax(properties.outcome, toInt(properties.revision)) AS outcome
   FROM events
-  WHERE event = 'pilot_task' AND properties.task_definition = 'prepare-action-1' AND properties.$lib = 'click-for-syria'
-  AND properties.measurement_schema = 2
+  WHERE event = 'pilot_task' AND properties.task_definition = 'prepare-action-1' AND (properties.app = 'click-for-syria' OR properties.$lib = 'click-for-syria')
+  AND properties.measurement_schema IN (2, 3)
   AND properties.environment = 'pilot'
   AND notEmpty(ifNull(toString(properties.consent_version), ''))
   AND properties.consent_at IS NOT NULL
@@ -129,15 +128,15 @@ GROUP BY mode, attempt_group ORDER BY mode, attempt_group;
 -- rE91ttRi: CFS | Measurement schema and coverage checks
 SELECT event, properties.extension_version AS release,
   coalesce(toString(properties.measurement_schema), 'missing') AS schema,
-  if(properties.measurement_schema = 2 AND properties.environment = 'pilot'
+  if(properties.measurement_schema IN (2, 3) AND properties.environment = 'pilot'
     AND (event != 'pilot_task' OR properties.task_definition = 'prepare-action-1')
     AND notEmpty(ifNull(toString(properties.consent_version), ''))
     AND properties.consent_at IS NOT NULL,
     'compatible', 'incompatible or incomplete: excluded') AS compatibility,
   count() AS received_records, max(timestamp) AS latest_observation_date
 FROM events
-WHERE properties.$lib = 'click-for-syria'
-  AND event IN ('daily_summary', 'pilot_task')
+WHERE (properties.app = 'click-for-syria' OR properties.$lib = 'click-for-syria')
+  AND event IN ('daily_summary', 'action_summary', 'pilot_task')
   AND ifNull(properties.environment, '') != 'qa'
   AND timestamp >= now() - INTERVAL 30 DAY
 GROUP BY event, release, schema, compatibility ORDER BY compatibility, release DESC;

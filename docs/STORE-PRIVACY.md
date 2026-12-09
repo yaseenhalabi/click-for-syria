@@ -1,3 +1,7 @@
+## 1.5.6 delivery update
+
+Fresh notice 2026-12-08.3 consent is required. Schema-3 action counts are sent in five-minute batches while Chrome runs, including the current day, to support aggregate public participation totals. Individual action times remain excluded, but the processor can infer approximate tool-use timing from arrivals. All company, URL, content and passive browsing exclusions remain. Hosted and bundled notices must match. Existing store submissions are not changed by packaging this release.
+
 # Current addition for 1.5.4
 
 The optional welcome survey now allows a 300-character explanation when Something else is selected. It is sent as written only with the separate survey agreement and Send answers. The form asks people to omit names, contact details and private information. Update the voluntary user-provided communications disclosure to include this text. Survey schema 2 uses notice onboarding-2; original choice-only queued submissions keep their old contract. No permission or behavioral-analytics collection changes. The hosted privacy notice includes this addition. Existing store submissions remain untouched.
@@ -26,7 +30,7 @@ Click for Syria shows reported access issues on supported services and lets you 
 
 ## Privacy disclosure for the listing
 
-The extension matches supported sites locally. Optional usage sharing starts off and the expanded 1.5.0 contract requires fresh consent. With consent, PostHog US Cloud receives coarse daily counts of deliberate detail/preview opens, draft/report requests, copy attempts/successes and allowlisted action failures. Optional pilot tasks report started attempts, preparation steps, review confirmation and help-needed self-reports. A random installation reference links these pseudonymous records across days; records include observation date, release, schema and consent metadata. No company, URL, domain, page content, recipient, draft, signature, clipboard content or raw error is included. Automatic exposure, reminders, suppression, dismissal and notice funnels remain local under separate permission. Task records contain no free text or browsing details.
+The extension matches supported sites locally. Optional usage sharing starts off and the expanded 1.5.0 contract requires fresh consent. With consent, PostHog US Cloud receives batched counts with coarse observation dates of deliberate detail/preview opens, draft/report requests, copy attempts/successes and allowlisted action failures. Optional pilot tasks report started attempts, preparation steps, review confirmation and help-needed self-reports. A random installation reference links these pseudonymous records across days; records include observation date, release, schema and consent metadata. No company, URL, domain, page content, recipient, draft, signature, clipboard content or raw error is included. Automatic exposure, reminders, suppression, dismissal and notice funnels remain local under separate permission. Task records contain no free text or browsing details.
 
 No autocapture, replay, identify, person-profile processing, GeoIP enrichment or new permissions. Network and arrival-time metadata remains visible to the processor. Pending usage expires within seven days; the verified PostHog free plan retains received events for one year, with earlier deletion requests to Faris. Withdrawal stops remote collection and clears pending behavioral data and active identity, without claiming to delete received records. All features remain usable without sharing.
 Feedback is optional. If you separately agree and send it, Faris can read your answers, selected company and context through PostHog US Cloud. When you choose Open Gmail draft, Google receives the recipient, subject, body and any signature. You choose whether to send the email. Contact faris@siddiqui.md for data requests.
@@ -36,7 +40,7 @@ Feedback is optional. If you separately agree and send it, Faris can read your a
 Describe the stored preferences, optional signature and local counts, voluntary feedback, pseudonymous user activity and email handoff in the dashboard using the categories and definitions shown there. Include text people can type into feedback. Use `https://www.clickforsyria.com/privacy.html` as the privacy policy URL. An extension-internal link alone cannot serve reviewers who have not installed it.
 
 - Storage keeps user settings, cooldowns, optional local counts, consent choices, deletion references, and submitted items waiting for delivery.
-- Alarms retry queued submissions and wake only when daily totals await closing or delivery. The extension requests access to the configured US PostHog endpoint for consented actions and submitted feedback.
+- Alarms retry queued submissions and wake only when action batches await delivery. The extension requests access to the configured US PostHog endpoint for consented actions and submitted feedback.
 - Named service domains allow the extension to recognize supported pages and show campaign notices. The catalog, user interface and executable scripts ship in the package.
 - Only make dashboard certifications that match actual operations, including any other tools used to store, export or read participant data.
 
@@ -53,9 +57,9 @@ Permission justifications:
 | Permission | Justification |
 | --- | --- |
 | storage | Save notice preferences, optional signatures and local counts, consent choices, deletion references, and pending submissions on the device. |
-| alarms | Retry authorized submissions and deliver pending daily totals after the observation date closes. No browsing heartbeat is sent. |
+| alarms | Retry authorized submissions and deliver pending action batches after about five minutes. No browsing heartbeat is sent. |
 | Named service hosts | Match supported hostnames locally and display the extension's access notice and action interface on those pages. |
-| us.i.posthog.com | Send optional, consented daily action totals and pilot-task records, and separately consented feedback, over HTTPS. |
+| us.i.posthog.com | Send optional, consented batched action totals and pilot-task records, and separately consented feedback, over HTTPS. |
 
 Data-category review for the dashboard:
 
@@ -64,7 +68,7 @@ Data-category review for the dashboard:
 | Optional signature, user-entered feedback, installation and submission references | Account for identifying information and persistent identifiers. The installation reference is pseudonymous; do not describe the extension as collecting no user data. A signature stays local unless the user hands a draft to Gmail. |
 | Edited advocacy drafts and submitted feedback | Disclose user-provided communications. Gmail receives draft text on the user's handoff; PostHog receives only explicitly submitted feedback text, never advocacy drafts. |
 | Supported hostname matching and optional per-service local counts | Disclose local browsing-related handling. No URLs, domains or automatic exposure records enter usage uploads. |
-| Daily tool-action totals and optional pilot-task records | Disclose user activity with opt-in consent, coarse dates, release/consent metadata and an installation reference. |
+| Batched tool-action totals and optional pilot-task records | Disclose user activity with opt-in consent, coarse dates, release/consent metadata and an installation reference. |
 | IP/network metadata received while processing requests | Preserve the notice's explanation. GeoIP enrichment is disabled, but this does not hide the network address from providers. Check the dashboard's current location/IP definition when selecting categories. |
 
 These are mappings from the inspected implementation. Confirm the exact checkbox definitions after a store item exists. Local-only handling still requires disclosure under [Google's user-data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq); the [dashboard guide](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) requires the listing and policy to agree. The extension does not intentionally collect passwords, authentication cookies, payment details, health data or page contents. Broad host permissions are not evidence that those data are collected. Do not make an account-wide certification without checking actual operations.

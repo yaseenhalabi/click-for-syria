@@ -64,8 +64,8 @@ export function queueAnalyticsAction(state: TelemetryState, event: string, relea
 }
 export function closeDailySummaries(state: TelemetryState, now: number) {
   for (const event of sealSummaries(state, now)) {
-    // Expiry is anchored to the observation day, not the eventual offline wake.
-    const observed = Date.parse(event.timestamp) + dayMs;
+    // Late offline delivery must not extend retention beyond the observation day.
+    const observed = Math.min(now, Date.parse(event.timestamp) + dayMs);
     enqueue(state, event, 'behavior', now);
     const queued = state.queue.find(item => item.event.uuid === event.uuid);
     if (queued) queued.queuedAt = observed;

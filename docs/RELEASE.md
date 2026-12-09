@@ -59,3 +59,7 @@ The opening now connects access restrictions to education, shared work and getti
 ## 1.5.5 product naming
 
 Survey and feedback explanations, consent labels, success messages and usage disclosures refer to Click for Syria. The privacy notice retains Faris Siddiqui once to identify the operator; existing support/privacy contact addresses remain. Data collection, processors, consent scope, schema versions, delivery semantics and permissions are unchanged. Existing survey/dashboard queries remain compatible.
+
+## 1.5.6 faster public totals
+
+Five-minute action batches use schema 3 and fresh usage consent 2026-12-08.3. Old daily-upload consent is revoked on update; settings and separately authorized surveys/feedback survive. Saved public endpoint v3 and four measurement insights accept the new schema. Historical daily records remain supported. Verify the exact package, the 1.5.5 upgrade with PREVIOUS_NOTICE_VERSION=2026-12-08.2, hosted privacy, public query and visible-only refresh. No store submission is modified by packaging.

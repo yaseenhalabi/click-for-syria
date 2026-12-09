@@ -1,4 +1,4 @@
-export const analyticsNoticeVersion = '2026-12-08.2';
+export const analyticsNoticeVersion = '2026-12-08.3';
 export type TelemetrySource = 'popup' | 'campaign' | 'dismiss' | 'usefulness' | 'website';
 export type FeedbackContext = 'natural' | 'guided' | 'internal-qa' | 'unknown';
 export interface FeedbackInput { feedbackConsent: true; submissionId: string; campaignId?: string; answers: Record<string, string>; source?: TelemetrySource; context?: FeedbackContext }

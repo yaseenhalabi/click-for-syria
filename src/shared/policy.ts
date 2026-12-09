@@ -1,9 +1,9 @@
 import type { CountsByRelease, EventCounts, EventName, MeasurementExport, NoticeDecision, PilotSettings, PilotSnapshot, ServiceSettings } from './engine-types.ts';
 
-import { readNoticeSettings, noticeOptions } from './notice-settings.ts';
+import { readNoticeSettings, noticeOptions, defaultNotices } from './notice-settings.ts';
 
 const dayMs = 24 * 60 * 60 * 1000;
-export const noticePolicy = { serviceCooldownMs: dayMs, globalGapMs: 30 * 60 * 1000, globalDailyLimit: 3 };
+export const noticePolicy = { serviceCooldownMs: defaultNotices.repeatHours * 3600000, globalGapMs: defaultNotices.gapMinutes * 60000, globalDailyLimit: defaultNotices.dailyLimit };
 export const engineStorageKey = 'pilot:v2:state';
 export interface EngineState {
   schemaVersion: 2;

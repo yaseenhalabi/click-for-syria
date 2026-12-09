@@ -63,3 +63,19 @@ missing=copy.deepcopy(pilot); [e['properties'].pop('environment',None) for e in 
 assert query(proposed,missing)==(0,0,0,0)
 print('PASS original query mismatch reproduced; proposed SQL counts 1 installation / 4 actions / 1 helpful response, with UUID/submission dedup, QA/unknown exclusions and compatible future releases.')
 print('Website query snapshot SHA-256:',hashlib.sha256(original.encode()).hexdigest())
+
+fast=json.loads((ROOT/'test-results/public-stats-fast-pilot.json').read_text())
+sql=(ROOT/'docs/public-stats-schema3.sql').read_text()
+assert query(sql,fast)==(1,4,1,1)
+assert query(sql,fast*3+qa*3)==(1,4,1,1)
+assert query(sql,pilot+fast)==(2,8,2,2)
+current=copy.deepcopy(next(e for e in fast if e['event']=='action_summary'))
+current['uuid']='current'; current['timestamp']=NOW[:10]+'T00:00:00.000Z'
+current['properties']['observation_date']=NOW[:10]
+assert query(sql,[current,current])==(1,4,0,0)
+second=copy.deepcopy(current); second['uuid']='second'
+assert query(sql,[current,second,current,second])==(1,8,0,0)
+for field,value in [('measurement_schema',4),('consent_version','2026-12-08.2'),('environment','qa'),('count_message_copied',-1),('observation_date','2099-01-01')]:
+ bad=copy.deepcopy(current); bad['properties'][field]=value
+ assert query(sql,[bad])==(0,0,0,0),(field,value)
+print('PASS schema-3 current-day batches, disjoint batch totals, retries, mixed historical data and invalid/QA exclusions.')

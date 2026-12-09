@@ -144,7 +144,7 @@ async function schedule() {
   const state = await serialize(readTelemetry);
   const nextDay = Math.floor(Date.now() / dayMs) * dayMs + dayMs;
   const due = state.queue.flatMap(item => environment === 'qa' && item.event.properties.environment !== 'qa' ? [item.queuedAt + 7 * dayMs] : [item.nextAttemptAt, item.queuedAt + 7 * dayMs]);
-  if (state.daily?.buckets.length) due.push(nextDay);
+  for (const bucket of state.daily?.buckets || []) due.push(Math.min(bucket.dueAt, nextDay));
   if (!configured || !due.length) { await chrome.alarms.clear(alarmName); return; }
   await chrome.alarms.create(alarmName, { when: Math.max(Date.now() + 1000, Math.min(...due)) });
 }

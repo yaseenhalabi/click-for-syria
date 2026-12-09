@@ -1,4 +1,16 @@
-# Measurement contract, schema 2
+# Five-minute delivery in 1.5.6 (schema 3)
+
+Schema 3 replaces newly collected daily_summary events with action_summary events containing disjoint counts. Each nonempty date/release/environment bucket becomes eligible five minutes after its first action, or at UTC midnight if sooner. Closing removes the bucket before delivery; later actions start a new bucket. UUID/request identity survives retries. Queries deduplicate UUIDs then sum batches, never treat a batch as a person or a day. Observation dates remain coarse UTC dates, but arrivals can reveal approximate tool-use timing. No passive exposure, URLs, companies, message contents, exact action timestamps or extra permissions are added.
+
+The visible feature is aggregate participation totals on clickforsyria.com, with a target of roughly 5–10 minutes while online and running. Actual delivery may be delayed by browser suspension, offline periods, provider ingestion or errors. The pending-data alarm is only armed for nonempty batches or retries; there is no heartbeat. Counts remain bounded per batch. Offline expiry and withdrawal behavior are retained.
+
+This materially changes delivery timing, so notice 2026-12-08.3 requires fresh opt-in. Prior consent, pending buckets and behavior retries are invalidated; separately authorized feedback and user settings survive. Old releases continue daily uploads under their existing agreement. Schema-3 pilot tasks keep task definition prepare-action-1 and the same fields/meaning; queries explicitly accept both schemas. No synthetic telemetry is sent to production.
+
+The Limited Use assessment below continues to apply only to deliberate tool operations. No remote browsing or exposure data is introduced. Chrome policy was rechecked December 8, 2026; this implementation assessment is not store approval.
+
+## Historical schema-2 contract (1.5.0–1.5.5)
+
+# Measurement contract, schemas 2 and 3
 
 Defined before implementation on December 8, 2026. This replaces individual action uploads for newly consenting installations. Historical schema-less actions remain separate.
 

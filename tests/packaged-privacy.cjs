@@ -8,7 +8,7 @@ const { setImmediate: turn } = require('node:timers/promises');
 const root = path.resolve(process.env.EXTENSION_DIST || process.argv[2] || path.join(__dirname, '../dist'));
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json')));
 const stateKey = 'pilot:v3:telemetry';
-const noticeVersion = '2026-12-08.2';
+const noticeVersion = '2026-12-08.3';
 const campaignId = 'figma-syria-access-2026-12';
 const page = { tab: { id: 7 }, documentId: 'test-page', url: 'https://www.figma.com/never-transmit-this-path' };
 const popup = { url: 'chrome-extension://unit-test/index.html' };
@@ -23,7 +23,7 @@ async function worker(initialState = {}, initialClock = Date.parse('2026-12-08T1
   const messages = receive();
   const alarms = receive();
   const installed = receive();
-  const recording = { requests: [], offline: false };
+  const recording = { requests: [], offline: false, alarms: [] };
   const chrome = {
     runtime: {
       getManifest: () => ({...manifest, version:release}), getURL: name => 'chrome-extension://unit-test/' + name,
@@ -34,7 +34,7 @@ async function worker(initialState = {}, initialClock = Date.parse('2026-12-08T1
       local: { get: async key => structuredClone(key == null ? stored : { [key]: stored[key] }), set: async changes => Object.assign(stored, structuredClone(changes)) },
       sync: { get: async () => ({}) },
     },
-    alarms: { onAlarm: alarms, clear: async () => true, create: async () => {} },
+    alarms: { onAlarm: alarms, clear: async () => true, create: async (name, options) => { recording.alarms.push({name, ...options}); } },
   };
   const context = vm.createContext({
     chrome, Date: ClockDate, crypto: webcrypto, URL, AbortController, TextEncoder, structuredClone,
@@ -96,20 +96,23 @@ async function run() {
   await visit();
   for (const event of ['campaign_opened', 'email_previewed', 'message_copy_requested', 'feedback_opened', 'product_error']) await u.event(event);
   assert.equal(u.recording.requests.length, 0);
+  assert.equal(u.recording.alarms.at(-1).when, Date.parse('2026-12-08T12:05:00Z'));
   const analyticsId = u.stored[stateKey].installId;
   assert.ok(analyticsId);
   await u.event('draft_launch_requested');
   await u.event('message_copied');
   assert.deepEqual(u.actions(), []);
-  await u.advance(86400000);
-  assert.deepEqual(u.actions().map(event => event.event), ['daily_summary']);
+  await u.advance(299999);
+  assert.equal(u.actions().length,0);
+  await u.advance(1);
+  assert.deepEqual(u.actions().map(event => event.event), ['action_summary']);
   assert.equal(u.actions()[0].properties.count_draft_launch_requested, 1);
   assert.equal(u.actions()[0].properties.count_message_copied, 1);
   for (const { init, batch } of u.recording.requests) {
     assert.equal(init.credentials, 'omit');
     assert.equal(init.referrerPolicy, 'no-referrer');
     for (const event of batch) {
-      assert.equal(event.properties.measurement_schema, 2);
+      assert.equal(event.properties.measurement_schema, 3);
       assert.equal(event.properties.observation_date, '2026-12-08');
       for(const forbidden of ['url','domain','service_id','campaign_id','draft','signature','clipboard','error']) assert.equal(forbidden in event.properties, false);
       assert.ok(!JSON.stringify(event).includes('never-transmit'));
@@ -188,7 +191,7 @@ async function run() {
   const afterUpdate=await nextRelease.status();
   assert.equal(afterUpdate.consent,true); assert.equal(afterUpdate.task.id,oldTask.task.id);
   assert.equal(afterUpdate.task.outcome,'incomplete'); assert.equal(afterUpdate.task.release,manifest.version);
-  console.log('PASS packaged worker', manifest.version, 'fresh decline, stale and page consent, passive visits, immutable daily totals, 25 concurrent tabs, QA task snapshots and minimal wire schema, offline opt-out, separate deduplicated feedback, and legacy migration. Network fully intercepted.');
+  console.log('PASS packaged worker', manifest.version, 'fresh decline, stale and page consent, passive visits, five-minute action batches, 25 concurrent tabs, QA task snapshots and minimal wire schema, offline opt-out, separate deduplicated feedback, and legacy migration. Network fully intercepted.');
 }
 module.exports = { worker, stateKey, noticeVersion, campaignId, page, popup };
 if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

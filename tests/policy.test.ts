@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, noticePolicy, recordEvent, recordEncounter, snoozeCampaign, isServiceHidden } from '../src/shared/policy.ts';
+import { createState, decideNotice, dismissCampaign, emptyMeasurement, measurementExport, recordEvent, recordEncounter, snoozeCampaign, isServiceHidden } from '../src/shared/policy.ts';
+import { defaultNotices, readNoticeSettings } from '../src/shared/notice-settings.ts';
 import { findCampaignForHostname } from '../src/shared/matching.ts';
 
 const now = Date.parse('2026-12-04T18:00:00Z');
@@ -8,6 +9,7 @@ const hour = 60 * 60 * 1000;
 
 test('same service reserves once and survives a worker state round trip', () => {
   const state = createState(now);
+  state.settings.notices = { dailyLimit: 3, gapMinutes: 30, repeatHours: 24 };
   assert.equal(decideNotice(state, 'figma', now).show, true);
   const restored = JSON.parse(JSON.stringify(state));
   assert.equal(decideNotice(restored, 'figma', now + hour).reason, 'cooldown');
@@ -16,9 +18,10 @@ test('same service reserves once and survives a worker state round trip', () => 
 
 test('global gap and rolling daily cap apply across services', () => {
   const state = createState(now);
+  state.settings.notices = { dailyLimit: 3, gapMinutes: 30, repeatHours: 24 };
   assert.equal(decideNotice(state, 'a', now).show, true);
   assert.equal(decideNotice(state, 'b', now + 100).reason, 'global_limit');
-  assert.equal(decideNotice(state, 'b', now + noticePolicy.globalGapMs).show, true);
+  assert.equal(decideNotice(state, 'b', now + 30 * 60000).show, true);
   assert.equal(decideNotice(state, 'c', now + hour).show, true);
   assert.equal(decideNotice(state, 'd', now + 3 * hour).reason, 'global_limit');
   assert.equal(decideNotice(state, 'd', now + 24 * hour).show, true);
@@ -36,6 +39,7 @@ test('disabled and hidden campaigns never reserve attention', () => {
 
 test('dismissal lasts twenty-four hours and explicit open is one-shot', () => {
   const state = createState(now);
+  state.settings.notices = { dailyLimit: 3, gapMinutes: 30, repeatHours: 24 };
   dismissCampaign(state, 'a', now);
   assert.equal(decideNotice(state, 'a', now + hour).reason, 'cooldown');
   state.pendingOpen.a = now + 2 * hour;
@@ -161,4 +165,18 @@ test('expanded local counts require fresh local permission; funnels are ordered 
   assert.equal(c.notice_funnel_action,1); assert.equal(c.toolbar_details,1);
   emit('b','notice_impression'); emit('b','campaign_opened'); emit('b','report_opened');
   assert.equal(measurementExport(s,now).counts['1.5.0'].figma.notice_funnel_report_action,1);
+});
+
+
+test('fresh and restored frequency defaults impose no limits while saved choices survive', () => {
+  assert.deepEqual(defaultNotices, { dailyLimit: 0, gapMinutes: 0, repeatHours: 0 });
+  assert.deepEqual(readNoticeSettings(), defaultNotices);
+  const state = createState(now);
+  for (let i = 0; i < 50; i++) assert.equal(decideNotice(state, 'figma', now + i).show, true);
+  const chosen = { dailyLimit: 3, gapMinutes: 30, repeatHours: 24 };
+  assert.deepEqual(readNoticeSettings(chosen), chosen);
+  state.settings.notices = chosen;
+  assert.equal(decideNotice(state, 'figma', now + 100).reason, 'cooldown');
+  state.settings.notices = { ...defaultNotices };
+  assert.equal(decideNotice(state, 'figma', now + 101).show, true);
 });

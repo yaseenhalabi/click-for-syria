@@ -66,11 +66,11 @@ test('packaged service worker applies both choices at the network boundary', asy
   await telemetry('status');
   await nextTurn();
   const [action] = requests.flat();
-  assert.equal(action.event, 'daily_summary');
+  assert.equal(action.event, 'action_summary');
   assert.equal(action.properties.count_message_copied, 1);
   assert.equal(action.properties.count_draft_launch_requested, 0);
   assert.equal(action.distinct_id, optIn.analyticsReference);
-  assert.equal(action.properties.measurement_schema, 2);
+  assert.equal(action.properties.measurement_schema, 3);
   assert.equal(action.properties.observation_date, '2026-12-08');
   assert.ok(!JSON.stringify(action).includes(campaignId));
   const off = (await telemetry('consent', {enabled: false})).result;
