@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const { setImmediate: turn } = require('node:timers/promises');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '../dist'));
+const root = path.resolve(process.env.EXTENSION_DIST || process.argv[2] || path.join(__dirname, '../dist'));
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json')));
 const stateKey = 'pilot:v3:telemetry';
 const noticeVersion = '2026-12-08.2';
@@ -184,10 +184,11 @@ async function run() {
   assert.ok(!JSON.stringify(task.actions()).includes(campaignId));
   const active=await worker(); await active.ok('PILOT_TELEMETRY','consent',{enabled:true,noticeVersion});
   const oldTask=await active.ok('PILOT_TELEMETRY','taskStart',{mode:'independent',qa:true});
-  const nextRelease=await worker(active.stored,Date.parse('2026-12-08T12:01:00Z'),'1.5.1');
+  const nextRelease=await worker(active.stored,Date.parse('2026-12-08T12:01:00Z'),manifest.version.split('.').map((x,i)=>i===2?Number(x)+1:x).join('.'));
   const afterUpdate=await nextRelease.status();
   assert.equal(afterUpdate.consent,true); assert.equal(afterUpdate.task.id,oldTask.task.id);
   assert.equal(afterUpdate.task.outcome,'incomplete'); assert.equal(afterUpdate.task.release,manifest.version);
   console.log('PASS packaged worker', manifest.version, 'fresh decline, stale and page consent, passive visits, immutable daily totals, 25 concurrent tabs, QA task snapshots and minimal wire schema, offline opt-out, separate deduplicated feedback, and legacy migration. Network fully intercepted.');
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { worker, stateKey, noticeVersion, campaignId, page, popup };
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

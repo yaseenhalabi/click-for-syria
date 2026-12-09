@@ -51,6 +51,9 @@ def package(output, store_output, site_url):
     if not files.get('manifest.json') or not files.get('privacy.html'):
         raise SystemExit('Rebuild the extension with its manifest and bundled privacy notice.')
     manifest = json.loads(files['manifest.json'])
+    build = json.loads(files.get('telemetry-build.json', b'{}'))
+    if build != {'mode': 'pilot', 'environment': 'pilot'}:
+        raise SystemExit('Distribute only an explicit pilot build: npm run build:pilot.')
     if manifest['version'] != json.loads((ROOT / 'package.json').read_text())['version']:
         raise SystemExit('Build version does not match source version.')
     if output.name != f"click-for-syria-{manifest['version']}.zip" or store_output.name != f"click-for-syria-{manifest['version']}-store.zip":

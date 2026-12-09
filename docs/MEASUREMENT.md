@@ -69,3 +69,7 @@ Live QA read-back remains blocked: the authenticated free account permits one pr
 Keep production configuration in ignored `.env.local`. The worker reads the manifest version at runtime. Build only in the fixed Downloads checkout. A schema-compatible version bump needs no dashboard change; a material contract change needs a new consent version and compatibility review. A new task definition must be explicitly reviewed before adding it to the task query. Do not rerun archived dashboard provisioning, which restores obsolete browsing metrics. Package only committed source and matching dist, and test the exact ZIP as described in RELEASE.md.
 
 The bundled privacy notice and store disclosure source reflect this contract. Updating these repository files does not publish the externally hosted website or submit store disclosure changes. Confirm the hosted notice matches before broader distribution.
+
+## 1.5.1 metadata correction
+
+The collection/consent contract is unchanged. New summaries/tasks include the explicit app marker, and only explicitly configured pilot distribution builds classify new activity as pilot. Development/ordinary builds use qa; invalid or missing environment disables remote delivery. Original queue/feedback retry classifications remain stable. See [public stats integration](PUBLIC-STATS-COMPATIBILITY.md) for the separate website query adaptation needed to count daily summaries.

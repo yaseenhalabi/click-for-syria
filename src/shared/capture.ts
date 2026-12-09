@@ -1,3 +1,4 @@
+import { validEnvironment } from './telemetry-environment.ts';
 import { countAction, sealSummaries, validBehavior, dayMs } from './measurement.ts';
 import type { DailyMeasurement, PilotTask, Environment } from './measurement.ts';
 import { analyticsNoticeVersion } from './telemetry-types.ts';
@@ -16,7 +17,7 @@ export interface QueuedEvent {
 }
 export interface FeedbackReceipt extends FeedbackResult {
   at: number; fingerprint?: string; eventId?: string; eventTimestamp?: string;
-  requestId?: string; createdAt?: string; attempt?: number;
+  requestId?: string; createdAt?: string; attempt?: number; environment?: Environment;
 }
 export interface TelemetryState {
   version: 1; consent: boolean; firstRunComplete: boolean; installId?: string;
@@ -57,7 +58,7 @@ export function setAnalyticsConsent(state: TelemetryState, enabled: boolean, now
   }
 }
 
-export function queueAnalyticsAction(state: TelemetryState, event: string, release: string, now: number, environment: Environment = 'pilot', errorCode?: unknown) {
+export function queueAnalyticsAction(state: TelemetryState, event: string, release: string, now: number, environment: Environment = 'qa', errorCode?: unknown) {
   countAction(state, event, release, environment, now, errorCode);
 }
 export function closeDailySummaries(state: TelemetryState, now: number) {
@@ -77,7 +78,16 @@ export function enforceAnalyticsPolicy(state: TelemetryState) {
     setAnalyticsConsent(state, false, Date.now());
   }
   state.queue = state.queue.filter(item => {
-    if (item.kind === 'feedback') return item.event.event === 'survey sent' && Boolean(item.submissionId);
+    if (item.kind === 'feedback') {
+      const valid = item.event.event === 'survey sent' && Boolean(item.submissionId) &&
+        validEnvironment(item.event.properties.environment) && item.event.properties.app === 'click-for-syria';
+      if (item.submissionId && state.feedback[item.submissionId]) {
+        const receipt = state.feedback[item.submissionId];
+        if (valid) receipt.environment ??= item.event.properties.environment as Environment;
+        else Object.assign(receipt, {status:'error', reason:'invalid_metadata'});
+      }
+      return valid;
+    }
     return validBehavior(item.event, state);
   });
 }
@@ -107,23 +117,28 @@ export function queueFeedback(state: TelemetryState, event: CaptureEvent, submis
   if (prior?.fingerprint && prior.fingerprint !== fingerprint) return { submissionId, status: 'error', reason: 'changed_submission' };
   if (prior && prior.status !== 'error') return prior;
   if (prior && !prior.eventId && !['queue_full', 'unavailable'].includes(prior.reason || '')) return { submissionId, status: 'error', reason: 'retry_requires_new_submission' };
+  // A retry is the same submission, including its original classification.
+  if (prior?.eventId && !validEnvironment(prior.environment)) return { submissionId, status: 'error', reason: 'retry_requires_new_submission' };
+  if (prior?.environment) event.properties.environment = prior.environment;
+  if (!validEnvironment(event.properties.environment) || event.properties.app !== 'click-for-syria') return {submissionId, status:'error', reason:'invalid_metadata'};
   event.uuid = prior?.eventId || event.uuid;
   event.timestamp = prior?.eventTimestamp || event.timestamp;
   event.properties.event_id = event.uuid;
   const queued = enqueue(state, event, 'feedback', now, submissionId);
   if (queued && prior?.requestId) Object.assign(state.queue[state.queue.length - 1], { requestId: prior.requestId, createdAt: prior.createdAt, attempt: prior.attempt || 0 });
-  const receipt: FeedbackReceipt = { ...prior, submissionId, status: queued ? 'queued' : 'error', reason: queued ? undefined : 'queue_full', at: now, fingerprint, eventId: event.uuid, eventTimestamp: event.timestamp };
+  const receipt: FeedbackReceipt = { ...prior, submissionId, status: queued ? 'queued' : 'error', reason: queued ? undefined : 'queue_full', at: now, fingerprint, environment: event.properties.environment as Environment, eventId: event.uuid, eventTimestamp: event.timestamp };
   state.feedback[submissionId] = receipt;
   return receipt;
 }
-export function prepareBatch(state: TelemetryState, now: number): QueuedEvent[] {
+export function prepareBatch(state: TelemetryState, now: number, environment?: Environment): QueuedEvent[] {
   enforceAnalyticsPolicy(state);
   closeDailySummaries(state, now);
   enforceAnalyticsPolicy(state);
   pruneTelemetry(state, now);
-  const first = state.queue.find(item => item.nextAttemptAt <= now);
+  const eligible = state.queue.filter(item => environment !== 'qa' || item.event.properties.environment === 'qa');
+  const first = eligible.find(item => item.nextAttemptAt <= now);
   if (!first) return [];
-  const items = first.requestId ? state.queue.filter(item => item.kind === first.kind && item.requestId === first.requestId && item.nextAttemptAt <= now) : state.queue.filter(item => item.kind === first.kind && !item.requestId && item.nextAttemptAt <= now).slice(0, 20);
+  const items = first.requestId ? eligible.filter(item => item.kind === first.kind && item.requestId === first.requestId && item.nextAttemptAt <= now) : eligible.filter(item => item.kind === first.kind && !item.requestId && item.nextAttemptAt <= now).slice(0, 20);
   const requestId = first.requestId || uuidV7(now);
   for (const item of items) {
     item.requestId = requestId;

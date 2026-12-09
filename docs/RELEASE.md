@@ -9,14 +9,14 @@ For Faris's installed copy, work only in `~/Downloads/click-for-syria-1.4.0` on 
 Use the public ingestion configuration in .env.example with the pilot PostHog project, approved survey ID, hosted site URL and pilot environment. Only the configured PostHog region receives host permission. Supply the site URL used in the build to the packaging command.
 
 ```sh
-npm run build
+npm run build:pilot
 node --test tests/*.test.ts tests/*.test.cjs
 node --experimental-vm-modules tests/packaged-privacy.cjs
 # Commit reviewed source and matching dist before packaging.
-python3 scripts/package-release.py --output releases/click-for-syria-1.5.0.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
+python3 scripts/package-release.py --output releases/click-for-syria-1.5.1.zip --site-url https://click-for-syria-pilot-fs4320.vercel.app
 ```
 
-Upload click-for-syria-1.5.0-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.0.zip and reload.
+Upload click-for-syria-1.5.1-store.zip to the unlisted store listing. Provide the public privacy policy URL in the dashboard. Testers using manual installs can update the contents of their existing dist folder from click-for-syria-1.5.1.zip and reload.
 
 ## Verify the release
 
@@ -24,7 +24,7 @@ The packager requires a clean Git checkout and an exact match between `dist/` an
 
 Extract the new manual ZIP into an ignored temporary directory under `test-results/`. Set `EXTENSION_DIST` to that extracted `dist/`, `PLAYWRIGHT_MODULE` to an installed Playwright module, and `CHROME_EXECUTABLE` to Chrome for Testing. Run `node --test tests/consent-worker.test.cjs`, `node tests/toolbar-menu.cjs`, and `node tests/corner-launcher.cjs`. Run `node --experimental-vm-modules tests/packaged-privacy.cjs "$EXTENSION_DIST"` too. Check the ZIP's SHA-256 and every file against `release.json`, then compare its runtime to the installed `dist/`. These checks must pass on the exact ZIP being delivered.
 
-For an upgrade check, also set `PREVIOUS_EXTENSION_DIST` to the retained preceding runtime and run `node tests/upgrade.cjs`. It uses a disposable profile and a fixed unpacked path to verify that saved preferences, company hiding, consent choices, and the extension ID survive replacement of the runtime. It does not use your Chrome profile.
+For an upgrade check, also set `PREVIOUS_EXTENSION_DIST` to the retained preceding runtime. For 1.5.0, also set `PREVIOUS_NOTICE_VERSION=2026-12-08.2`. Then run `node tests/upgrade.cjs`. It uses a disposable profile and a fixed unpacked path to verify that saved preferences, company hiding, consent choices, and the extension ID survive replacement of the runtime. It does not use your Chrome profile.
 
 Test a fresh install and an upgrade from the preceding pilot. Open a supported site and an unrelated site, check dismissal and restoration, and preview an email draft. In automated tests, intercept the Gmail handoff so the test cannot send an email.
 
@@ -35,3 +35,5 @@ Use [the current measurement contract](MEASUREMENT.md) and [saved dashboard quer
 Keep the previous ZIP and checksum for comparison. For an urgent issue with the published version, pause beta distribution and use the Chrome Web Store dashboard to manage the affected release.
 
 Run `tests/toolbar-menu.cjs` for the optional local task, including successful preparation, self-report, retry and incomplete paths. Run `tests/measurement.test.ts` for summary sealing, consent, payload and ordinal semantics. Use a separate QA project to read back persisted daily/task events. A successful intercepted test or HTTP acknowledgment does not prove PostHog persistence.
+
+See [public stats compatibility](PUBLIC-STATS-COMPATIBILITY.md). Ordinary builds classify activity as QA; the packager requires explicit pilot build metadata.

@@ -8,7 +8,7 @@ Download the versioned ZIP, extract it into a permanent folder, then open `chrom
 
 ## Develop
 
-The stack remains React 19, TypeScript, Vite, CRXJS, and Manifest V3. Use `npm ci`, `npm run dev`, `npm run lint`, and `npm run build`. The popup and content script share local preferences. The content UI lives in a Shadow DOM; storage changes update open notices immediately.
+The stack remains React 19, TypeScript, Vite, CRXJS, and Manifest V3. Use `npm ci`, `npm run dev`, `npm run lint`, and `npm run build:pilot`. The popup and content script share local preferences. The content UI lives in a Shadow DOM; storage changes update open notices immediately.
 
 The reviewed catalog is defined in `src/shared/campaigns.ts`; its 30 precise HTTPS domain patterns generate the manifest. `src/background.ts` serializes service controls, persistent notice cooldowns, and optional local usage counts. No tabs permission is used. Remote usage sharing requires fresh opt-in; a small background-worker transport sends allowlisted events to PostHog. Explicit feedback uses a separate survey submission. Local counts remain independently optional. The alarms permission schedules durable retries; two precise PostHog ingestion hosts are allowed without content-script injection on them. Legacy source and local beta data are retained for history and rollback but are not active pilot flows.
 
@@ -28,3 +28,5 @@ The Friday delivery target is a verified release for invited testing. Human pilo
 ## Original contributors
 
 Faris Siddiqui, Yaseen Halabi, Sumaiya Farook, and Manha Mirza created the original hackathon project. The historical multi-channel implementation is retained in Git history.
+
+Development and ordinary builds are QA-only. Distribution requires explicit `VITE_TELEMETRY_ENVIRONMENT=pilot` plus `npm run build:pilot`. Missing or invalid environment disables remote delivery. See [public stats compatibility](docs/PUBLIC-STATS-COMPATIBILITY.md).

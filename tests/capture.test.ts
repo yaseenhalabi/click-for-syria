@@ -9,7 +9,7 @@ function consentingState() {
   setAnalyticsConsent(state, true, observed);
   return state;
 }
-function event(name: string) { return { event: name, uuid: uuidV7(now), distinct_id: 'device_test_uuid', timestamp: new Date(now).toISOString(), options: { process_person_profile: false as const }, properties: { $geoip_disable: true, service_id: 'figma', extension_version: '1.3.0', environment: 'qa' } }; }
+function event(name: string) { return { event: name, uuid: uuidV7(now), distinct_id: 'device_test_uuid', timestamp: new Date(now).toISOString(), options: { process_person_profile: false as const }, properties: { app: 'click-for-syria', $geoip_disable: true, service_id: 'figma', extension_version: '1.3.0', environment: 'qa' } }; }
 test('summary UUIDv4 avoids embedded action time and differs from request identity', () => {
   const state = consentingState(); queuedAction(state);
   const e = state.queue[0].event;

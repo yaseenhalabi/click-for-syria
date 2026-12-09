@@ -1,3 +1,4 @@
+import { validEnvironment } from './telemetry-environment.ts';
 import { analyticsNoticeVersion } from './telemetry-types.ts';
 import type { CaptureEvent, TelemetryState } from './capture.ts';
 
@@ -17,14 +18,14 @@ export interface PilotTask {
 export const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 export const validConsent = (state: TelemetryState) => state.consent && state.consentVersion === analyticsNoticeVersion && Boolean(state.installId && state.consentAt);
 const base = (state: TelemetryState, release: string, environment: Environment, day: string) => ({
-  extension_version: release, measurement_schema: measurementSchema, consent_version: analyticsNoticeVersion,
+  app: 'click-for-syria', extension_version: release, measurement_schema: measurementSchema, consent_version: analyticsNoticeVersion,
   consent_at: state.consentAt!, observation_date: day, environment, $geoip_disable: true,
 });
 function event(state: TelemetryState, name: string, day: string, properties: Record<string, unknown>): CaptureEvent {
   return { event: name, uuid: crypto.randomUUID(), distinct_id: state.installId!, timestamp: `${day}T00:00:00.000Z`, options: { process_person_profile: false }, properties };
 }
 export function countAction(state: TelemetryState, name: string, release: string, environment: Environment, now: number, errorCode?: unknown) {
-  if (!validConsent(state)) return;
+  if (!validConsent(state) || !validEnvironment(environment)) return;
   const counter = name === 'product_error' && ['clipboard_unavailable', 'draft_blocked'].includes(String(errorCode)) ? `failure_${errorCode}` : name;
   if (!summaryCounters.includes(counter as SummaryCounter)) return;
   const daily = state.daily ||= { buckets: [], closedBefore: '' };
@@ -91,14 +92,14 @@ export function finishTask(state: TelemetryState, id: string, reviewed: boolean,
   return taskSnapshot(state, task);
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const commonKeys = ['extension_version', 'measurement_schema', 'consent_version', 'consent_at', 'observation_date', 'environment', '$geoip_disable'];
+const commonKeys = ['app', 'extension_version', 'measurement_schema', 'consent_version', 'consent_at', 'observation_date', 'environment', '$geoip_disable'];
 const taskKeys = ['task_id', 'task_definition', 'attempt', 'mode', 'revision', 'details', 'preview', 'action', 'reviewed', 'help', 'outcome'];
 export function validBehavior(event: CaptureEvent, state: TelemetryState): boolean {
   const p = event.properties;
   if (!p || typeof event.uuid !== 'string' || !uuidPattern.test(event.uuid) || !validConsent(state) || event.distinct_id !== state.installId || event.options?.process_person_profile !== false ||
     p.measurement_schema !== measurementSchema || p.consent_version !== analyticsNoticeVersion || p.consent_at !== state.consentAt ||
     typeof p.extension_version !== 'string' || !/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(p.extension_version) ||
-    p.$geoip_disable !== true || !['pilot', 'qa'].includes(String(p.environment)) ||
+    (p.app !== undefined && p.app !== 'click-for-syria') || p.$geoip_disable !== true || !validEnvironment(p.environment) ||
     typeof p.observation_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.observation_date) ||
     event.timestamp !== `${p.observation_date}T00:00:00.000Z` ||
     Object.keys(event).some(key => !['event', 'uuid', 'distinct_id', 'timestamp', 'options', 'properties'].includes(key)) ||

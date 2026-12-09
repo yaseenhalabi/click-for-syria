@@ -1,3 +1,4 @@
+import { telemetryEnvironment } from './shared/telemetry-environment';
 import schema from './shared/feedback-schema.json';
 import { campaigns } from './shared/campaigns';
 import { applyDelivery, captureRequest, classifyResponse, createTelemetry, closeDailySummaries, enqueue, enforceAnalyticsPolicy, queueAnalyticsAction, setAnalyticsConsent, prepareBatch, pruneTelemetry, queueFeedback, telemetryStorageKey, uuidV7 } from './shared/capture';
@@ -9,7 +10,8 @@ import { analyticsNoticeVersion } from './shared/telemetry-types';
 const host = import.meta.env.VITE_POSTHOG_HOST;
 const key = import.meta.env.VITE_POSTHOG_PROJECT_KEY;
 const surveyId = import.meta.env.VITE_POSTHOG_SURVEY_ID;
-const configured = ['https://us.i.posthog.com', 'https://eu.i.posthog.com'].includes(host) && typeof key === 'string' && key.startsWith('phc_');
+const environment = telemetryEnvironment(import.meta.env.MODE, import.meta.env.VITE_TELEMETRY_ENVIRONMENT);
+const configured = environment !== undefined && ['https://us.i.posthog.com', 'https://eu.i.posthog.com'].includes(host) && typeof key === 'string' && key.startsWith('phc_');
 const release = chrome.runtime.getManifest().version;
 const alarmName = 'pilot-telemetry-delivery';
 type Serialize = <T>(work: () => Promise<T>) => Promise<T>;
@@ -21,6 +23,7 @@ export async function readTelemetry(): Promise<TelemetryState> {
   const state = saved?.version === 1 ? saved : createTelemetry();
   const before = JSON.stringify(state);
   enforceAnalyticsPolicy(state);
+  if (state.task && (!configured || (environment === 'qa' && state.task.environment === 'pilot'))) delete state.task.consentAt;
   closeDailySummaries(state, Date.now());
   pruneTelemetry(state, Date.now());
   if (state.task?.outcome === 'active' && state.task.release !== release) {
@@ -42,12 +45,12 @@ export function telemetryStatus(state: TelemetryState): TelemetryStatus {
 function properties(campaignId: string | undefined, source: string, eventId: string, qa = false): Record<string, unknown> {
   const campaign = campaigns.find(item => item.id === campaignId);
   return { app: 'click-for-syria', event_id: eventId, extension_version: release, catalog_version: '2026-12-04',
-    environment: qa || import.meta.env.VITE_TELEMETRY_ENVIRONMENT === 'qa' ? 'qa' : 'pilot', source,
+    environment: qa ? 'qa' : environment, source,
     ...(campaign ? { service_id: campaign.id.split('-syria-')[0], campaign_id: campaign.id, campaign_version: campaign.evidenceUpdatedAt } : {}),
     $geoip_disable: true };
 }
 export function queueBehavior(state: TelemetryState, event: string, errorCode?: unknown, qa = false) {
-  if (configured) queueAnalyticsAction(state, event, release, Date.now(), qa || import.meta.env.VITE_TELEMETRY_ENVIRONMENT === 'qa' ? 'qa' : 'pilot', errorCode);
+  if (configured && environment) queueAnalyticsAction(state, event, release, Date.now(), qa ? 'qa' : environment, errorCode);
 }
 function validateFeedback(input: FeedbackInput) {
   if (input?.feedbackConsent !== true) throw new Error('Review the feedback notice and agree before sending.');
@@ -84,7 +87,8 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
     let event;
     if (message.operation === 'taskStart') {
       const task = startTask(state, message.mode as 'independent' | 'guided', release,
-        import.meta.env.VITE_TELEMETRY_ENVIRONMENT === 'qa' || message.qa === true ? 'qa' : 'pilot', Date.now());
+        message.qa === true ? 'qa' : environment || 'qa', Date.now());
+      if (!configured) delete task.consentAt;
       event = taskSnapshot(state, task);
     } else {
       event = finishTask(state, String(message.taskId), message.reviewed === true,
@@ -107,7 +111,7 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
     if (!configured || !surveyId) return { submissionId: input.submissionId, status: 'error', reason: 'unavailable' } satisfies FeedbackResult;
     const now = Date.now();
     const id = prior?.eventId || uuidV7(now);
-    const props = properties(input.campaignId, input.source || 'campaign', id, input.answers[schema.questions.context.id] === 'internal-qa' || input.context === 'internal-qa');
+    const props = properties(input.campaignId, input.source || 'campaign', id, input.answers[schema.questions.context.id] === 'internal-qa' || input.context === 'internal-qa' || state.task?.environment === 'qa');
     Object.assign(props, { feedback_notice_version: '2026-12-08.1', $survey_id: surveyId, $survey_iteration: 0, $survey_submission_id: input.submissionId, $survey_completed: true,
       $survey_questions: Object.values(schema.questions).map(question => ({ id: question.id, question: question.question })) });
     for (const [question, answer] of Object.entries(input.answers)) props[`$survey_response_${question}`] = answer;
@@ -122,7 +126,7 @@ export async function handleTelemetry(message: Record<string, unknown>, fromPage
 async function schedule() {
   const state = await serialize(readTelemetry);
   const nextDay = Math.floor(Date.now() / dayMs) * dayMs + dayMs;
-  const due = state.queue.flatMap(item => [item.nextAttemptAt, item.queuedAt + 7 * dayMs]);
+  const due = state.queue.flatMap(item => environment === 'qa' && item.event.properties.environment !== 'qa' ? [item.queuedAt + 7 * dayMs] : [item.nextAttemptAt, item.queuedAt + 7 * dayMs]);
   if (state.daily?.buckets.length) due.push(nextDay);
   if (!configured || !due.length) { await chrome.alarms.clear(alarmName); return; }
   await chrome.alarms.create(alarmName, { when: Math.max(Date.now() + 1000, Math.min(...due)) });
@@ -134,7 +138,7 @@ export function flushTelemetry(): Promise<void> {
     for (let pass = 0; pass < 10; pass++) {
       const items = await serialize(async () => {
         const state = await readTelemetry();
-        const batch = prepareBatch(state, Date.now());
+        const batch = prepareBatch(state, Date.now(), environment);
         if (batch.length) {
           await chrome.storage.local.set({ [telemetryStorageKey]: state });
           active = new AbortController();

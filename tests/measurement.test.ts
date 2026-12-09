@@ -6,12 +6,12 @@ const now = Date.parse('2026-12-08T12:00:00Z');
 function consent() { const s = createTelemetry(); setAnalyticsConsent(s, true, now); return s; }
 test('no backfill, no partial-day uploads or zero-activity heartbeat; daily count allowlist', () => {
   const s = createTelemetry();
-  queueAnalyticsAction(s, 'message_copied', '1.5.0', now);
+  queueAnalyticsAction(s, 'message_copied', '1.5.0', now, 'pilot');
   assert.equal(s.daily, undefined);
   setAnalyticsConsent(s, true, now);
-  for (const event of ['eligible_visit', 'notice_impression', 'suppressed_cooldown', 'page_closed', 'company_hidden', 'unknown', 'product_error']) queueAnalyticsAction(s,event,'1.5.0',now);
+  for (const event of ['eligible_visit', 'notice_impression', 'suppressed_cooldown', 'page_closed', 'company_hidden', 'unknown', 'product_error']) queueAnalyticsAction(s,event,'1.5.0',now, 'pilot');
   assert.equal(s.daily, undefined);
-  for (const event of ['campaign_opened','email_previewed','message_copy_requested','message_copied']) queueAnalyticsAction(s,event,'1.5.0',now);
+  for (const event of ['campaign_opened','email_previewed','message_copy_requested','message_copied']) queueAnalyticsAction(s,event,'1.5.0',now, 'pilot');
   queueAnalyticsAction(s,'product_error','1.5.0',now,'pilot','clipboard_unavailable');
   queueAnalyticsAction(s,'product_error','1.5.0',now,'pilot','private error URL');
   assert.deepEqual(prepareBatch(s,now),[]);
@@ -20,30 +20,30 @@ test('no backfill, no partial-day uploads or zero-activity heartbeat; daily coun
   const p=batch[0].event.properties;
   assert.equal(p.count_message_copied,1); assert.equal(p.count_failure_clipboard_unavailable,1);
   assert.equal(p.observation_date,'2026-12-08'); assert.equal(p.measurement_schema,2);
-  assert.equal(Object.keys(p).length,8+summaryCounters.length);
+  assert.equal(Object.keys(p).length,9+summaryCounters.length);
   assert.ok(validBehavior(batch[0].event,s));
   assert.deepEqual(prepareBatch(s,now+dayMs+1),[]);
   assert.deepEqual(s.daily?.buckets,[]);
 });
 test('same day releases and QA stay separate, persisted restart, clock rollback and bounded offline expiry', () => {
   let s=consent();
-  for (const version of ['1.5.0','1.5.1']) queueAnalyticsAction(s,'message_copied',version,now);
+  for (const version of ['1.5.0','1.5.1']) queueAnalyticsAction(s,'message_copied',version,now, 'pilot');
   queueAnalyticsAction(s,'message_copied','1.5.0',now,'qa');
   s=JSON.parse(JSON.stringify(s));
   closeDailySummaries(s,now+dayMs);
   assert.equal(s.queue.length,3);
   assert.deepEqual(s.queue.map(q=>q.event.properties.extension_version),['1.5.0','1.5.1','1.5.0']);
   assert.equal(s.queue[2].event.properties.environment,'qa');
-  queueAnalyticsAction(s,'message_copied','1.5.1',now);
+  queueAnalyticsAction(s,'message_copied','1.5.1',now, 'pilot');
   closeDailySummaries(s,now+dayMs); assert.equal(s.queue.length,3);
   assert.deepEqual(prepareBatch(s,now+9*dayMs),[]);
-  const offline=consent(); queueAnalyticsAction(offline,'message_copied','1.5.0',now);
+  const offline=consent(); queueAnalyticsAction(offline,'message_copied','1.5.0',now, 'pilot');
   assert.deepEqual(prepareBatch(offline,now+9*dayMs),[]);
 });
 test('withdrawal clears summaries, pending behavioral records, task linkage and identity; new consent does not backfill a local task', () => {
   const s=consent(); const id=s.installId;
   const task=startTask(s,'independent','1.5.0','pilot',now);
-  queueAnalyticsAction(s,'message_copied','1.5.0',now);
+  queueAnalyticsAction(s,'message_copied','1.5.0',now, 'pilot');
   setAnalyticsConsent(s,false,now+1);
   assert.equal(s.daily,undefined); assert.equal(s.installId,undefined); assert.equal(s.task?.consentAt,undefined);
   setAnalyticsConsent(s,true,now+2);
@@ -51,7 +51,7 @@ test('withdrawal clears summaries, pending behavioral records, task linkage and 
   assert.equal(taskStep(s,task.id,'campaign_opened',now+3),undefined);
 });
 test('unknown fields, nested payloads, legacy streams and malformed values are rejected at delivery', () => {
-  const s=consent(); queueAnalyticsAction(s,'message_copied','1.5.0',now); closeDailySummaries(s,now+dayMs);
+  const s=consent(); queueAnalyticsAction(s,'message_copied','1.5.0',now, 'pilot'); closeDailySummaries(s,now+dayMs);
   const good=s.queue[0].event;
   for(const field of ['url','domain','company','service_id','campaign_id','email','draft','signature','clipboard','error','metadata','$set','$session_id']) {
     const bad=structuredClone(good); bad.properties[field]={private:'secret'}; assert.equal(validBehavior(bad,s),false,field);
@@ -82,7 +82,7 @@ test('task starts are denominators before success, attempts are numbered, unknow
 });
 test('current consent survives ordinary releases; expanded consent invalidates old pending activity',()=>{
   const s=consent(); const id=s.installId; setAnalyticsConsent(s,true,now+dayMs); assert.equal(s.installId,id);
-  s.firstRunComplete=true; s.consentVersion='2026-12-08.1'; queueAnalyticsAction(s,'message_copied','1.4.7',now);
+  s.firstRunComplete=true; s.consentVersion='2026-12-08.1'; queueAnalyticsAction(s,'message_copied','1.4.7',now, 'pilot');
   enforceAnalyticsPolicy(s); assert.equal(s.consent,false); assert.equal(s.firstRunComplete,false); assert.equal(s.daily,undefined);
 });
 
