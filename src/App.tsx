@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { campaigns } from './shared/campaigns';
 import PopupDraft from './PopupDraft';
@@ -119,10 +120,10 @@ function App() {
   const hidden = serviceList.filter(item => isServiceHidden(snapshot?.services[item.id], Date.now()));
   const ready = telemetry?.firstRunComplete === true && !welcomeRequested;
   return (
-    <main className="popup">
+    <main className="popup" data-view={ready ? screen : 'welcome'}>
       <header className="popup-header"><img src={miniLogo} alt="" /><h1>Click for Syria</h1></header>
       {ready && <nav className="popup-nav" aria-label="Main navigation">
-        {(['home', 'settings', 'feedback'] as const).map(page => <button key={page} type="button" aria-current={screen === page ? 'page' : undefined} onClick={() => navigate(page)}>{page === 'home' ? 'Home' : page === 'settings' ? 'Settings' : 'Feedback'}</button>)}
+        {(['home', 'settings', 'feedback'] as const).map(page => <button key={page} type="button" aria-current={screen === page || (page === 'home' && screen === 'draft') ? 'page' : undefined} onClick={() => navigate(page)}><Icon name={page} size={16} />{page === 'home' ? 'Home' : page === 'settings' ? 'Settings' : 'Feedback'}</button>)}
       </nav>}
       <div ref={pageHeading}>
       {error && <p className="error" role="alert">{error}</p>}
@@ -134,13 +135,13 @@ function App() {
         {ready && screen === 'pilot' && <PilotTaskFlow telemetry={telemetry} signature={preferences!.name} onStatus={setTelemetry} onFeedback={() => navigate('feedback')} />}
         {ready && screen === 'home' && <section className="popup-section">
           <h2 tabIndex={-1}>Choose a company to email</h2>
-          <p className="muted">Ask a company to expand access in Syria. Pick one to review its access report and edit an email.</p>
+          <p className="muted">Review the access report and make the email your own.</p>
           {current && !query.trim() && <button className="current-service" onClick={() => showDraft(current.id)}><span>On this site</span>Email {current.service}</button>}
-          <label className="field-label" htmlFor="company-search">Find a company</label>
-          <input type="search" id="company-search" value={query} placeholder="Search companies" onChange={event => setQuery(event.target.value)} />
-          <ul className="company-list">{matches.map(item => <li key={item.id}><button onClick={() => showDraft(item.id)}><span>{item.service}</span><small>{statusLabels[item.status]}</small><span aria-hidden="true">›</span></button></li>)}</ul>
+          <label className="sr-only" htmlFor="company-search">Find a company</label>
+          <div className="company-search"><Icon name="search" /><input type="search" id="company-search" value={query} placeholder="Search companies" onChange={event => setQuery(event.target.value)} /></div>
+          <ul className="company-list">{matches.map(item => <li key={item.id}><button onClick={() => showDraft(item.id)}><span className="company-name"><svg aria-hidden="true" width="22" height="22"><use href={`services.svg#${item.id}`} /></svg>{item.service}</span><small className={'availability ' + item.status}>{statusLabels[item.status]}</small><Icon name="next" size={15} /></button></li>)}</ul>
           {!matches.length && <p role="status">No companies match “{query}”. <button className="text-button" onClick={() => setQuery('')}>Clear search</button></p>}
-          <button className="text-button" onClick={() => navigate('pilot')}>Optional pilot task</button>
+          <button className="text-button pilot-link" onClick={() => navigate('pilot')}>Optional pilot task</button>
         </section>}
         {ready && screen === 'draft' && <>
           <button className="back-home" onClick={() => navigate('home')}>← All companies</button>

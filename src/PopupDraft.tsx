@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useRef, useState } from 'react';
 import type { Campaign } from './shared/campaigns';
 import { prepareEmail } from './shared/email';
@@ -49,8 +50,8 @@ export default function PopupDraft({ campaign, body, signature, onEdit, taskId }
     {signature && <p className="muted">Signed as {signature}</p>}
     <footer className="draft-delivery">
       <div className="draft-actions">
-        <button className="primary" disabled={!body.trim()} onClick={openGmail}>Open Gmail draft</button>
-        <button className="secondary" disabled={!body.trim()} onClick={copy}>Copy email</button>
+        <button className="primary" disabled={!body.trim()} onClick={openGmail}><Icon name="mail" size={16} />Open Gmail draft</button>
+        <button className="secondary" disabled={!body.trim()} onClick={copy}><Icon name="copy" size={16} />Copy email</button>
       </div>
       <p className="muted draft-hint">Opening a draft shares the recipient, subject, edited message and any signature with Gmail. You choose whether to send it.</p>
       {status && <p role="status">{status}</p>}

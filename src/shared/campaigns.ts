@@ -195,9 +195,9 @@ const catalog: Campaign[] = [
 ];
 
 const existingAlerts: Record<string, [string, string]> = {
-  [figma.id]: ['Did you know Figma sign-ups have been reported blocked in Syria?', 'Ask Figma to restore account access for eligible users.'],
-  slack: ['Did you know Slack has been reported blocked in Syria?', 'Ask Slack to review the location block on accounts and workspaces.'],
-  notion: ['Did you know Notion has been reported blocked in Syria?', 'Ask Notion to restore account access for eligible users.'],
+  [figma.id]: ['People in Syria report trouble signing up for Figma.', 'Ask Figma to restore account access for eligible users.'],
+  slack: ['People in Syria report being blocked from Slack.', 'Ask Slack to review the location block on accounts and workspaces.'],
+  notion: ['People in Syria report being blocked from Notion.', 'Ask Notion to restore account access for eligible users.'],
 };
 export const campaigns: Campaign[] = catalog.map(entry => {
   if (entry.recipient) {

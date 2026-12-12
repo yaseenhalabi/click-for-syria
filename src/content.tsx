@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState } from 'react';
 import type { Campaign } from './shared/campaigns';
@@ -299,10 +300,10 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   if (view === 'notice') {
     return <>
       {admitted && !preferences.minimized && !dismissOptions && <aside className="cfs-notice cfs-above-logo" aria-label="Click for Syria campaign notice">
-        <div className="cfs-brand-row"><span className="cfs-brand">Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize">×</button></div>
+        <div className="cfs-brand-row"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign notice" title="Minimize"><Icon name="minimize" /></button></div>
         <h2>{campaign.alertTitle}</h2><p>{campaign.noticeText}</p>
-        <button className="cfs-primary" onClick={openCampaign}>Email {campaign.service}</button>
-        <button className="cfs-link-button cfs-hide-link" onClick={hide}>Hide on {campaign.service} until restored in Settings</button>
+        <button className="cfs-primary" onClick={openCampaign}><Icon name="mail" />Email {campaign.service}</button>
+        <button className="cfs-link-button cfs-hide-link" onClick={() => { setDismissError(''); setDismissOptions(true); }} aria-haspopup="dialog" aria-controls="cfs-dismiss-options"><Icon name="hide" size={16} />Hide options</button>
         {error && <p className="cfs-error" role="alert">{error}</p>}
       </aside>}
       <aside ref={launcherArea} className="cfs-launcher" aria-label="Click for Syria">
@@ -323,7 +324,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
   }
 
   return <section className="cfs-panel" role="dialog" aria-modal="false" aria-labelledby="cfs-heading" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); minimize(); } }}>
-    <header className="cfs-panel-header"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign to logo" title="Minimize to logo">×</button></header>
+    <header className="cfs-panel-header"><span className="cfs-brand"><img className="cfs-brand-logo" src={miniLogo} alt="" />Click for Syria</span><button className="cfs-dismiss" onClick={minimize} aria-label="Minimize campaign to logo" title="Minimize to logo"><Icon name="minimize" /></button></header>
     <div className="cfs-panel-body">
       {view === 'feedback' ? <FeedbackForm campaignId={campaign.id} serviceName={campaign.service} source={feedbackSource} onClose={() => setView('campaign')} /> : <>
         <h2 id="cfs-heading" ref={heading} tabIndex={-1}>{canEmail ? `Email ${campaign.service} about access` : campaign.title}</h2>
@@ -358,7 +359,7 @@ function CampaignNotice({ initial, campaign }: { initial: Preferences; campaign:
     </div>
     <footer className="cfs-panel-footer">
       {view !== 'feedback' && canEmail && <>
-        <div className="cfs-actions"><button className="cfs-primary" onClick={event => { if (event.nativeEvent.isTrusted) openDraft(); }} disabled={handoffBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{handoffBusy ? 'Opening…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={event => { if (event.nativeEvent.isTrusted) void copyMessage(); }} disabled={copyBusy || !(editedBody ?? campaign.emailBody)?.trim()}>{copyBusy ? 'Copying…' : 'Copy email'}</button></div>
+        <div className="cfs-actions"><button className="cfs-primary" onClick={event => { if (event.nativeEvent.isTrusted) openDraft(); }} disabled={handoffBusy || !(editedBody ?? campaign.emailBody)?.trim()}><Icon name="mail" size={16} />{handoffBusy ? 'Opening…' : 'Open Gmail draft'}</button><button className="cfs-secondary" onClick={event => { if (event.nativeEvent.isTrusted) void copyMessage(); }} disabled={copyBusy || !(editedBody ?? campaign.emailBody)?.trim()}><Icon name="copy" size={16} />{copyBusy ? 'Copying…' : 'Copy email'}</button></div>
         <p>Opening a draft shares the recipient, subject, edited message and any signature with Gmail. You choose whether to send it.</p></>}
       {status && view !== 'feedback' && <div className="cfs-status" role="status">{status}</div>}
       <div className="cfs-tools"><button className="cfs-link-button" onClick={hide}>Stop reminders for {campaign.service}</button>{view !== 'feedback' && <button className="cfs-link-button" onClick={() => openFeedback()}>Feedback</button>}</div>

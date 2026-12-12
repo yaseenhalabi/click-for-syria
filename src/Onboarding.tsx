@@ -1,3 +1,5 @@
+import stamp from './assets/damascus.svg';
+import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { campaigns } from './shared/campaigns';
 import { campaign as figma } from './shared/campaign';
@@ -48,51 +50,56 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
 
   const matches = websites.filter(item => item.service.toLowerCase().includes(query.trim().toLowerCase()));
   const progress = step === 'why' ? 0 : step === 'how' ? 1 : step === 'survey' ? 2 : 3;
-  return <section className="popup-section onboarding" aria-label="Welcome guide">
+  return <section className="popup-section onboarding" data-step={step} aria-label="Welcome guide">
     {step !== 'done' && <ol className="onboarding-progress" aria-label="Welcome steps">
-      {['The issue', 'How it works', 'About you', 'Your choice'].map((label, i) => <li key={label} aria-current={progress === i ? 'step' : undefined}>{i + 1}. {label}</li>)}
+      {['The issue', 'How it works', 'About you', 'Your choice'].map((label, i) => <li key={label} aria-current={progress === i ? 'step' : undefined} className={i < progress ? 'complete' : undefined}><span>{i < progress ? '✓' : i + 1}</span>{label}</li>)}
     </ol>}
-    {step === 'why' && <>
-      <h2 ref={heading} tabIndex={-1}>Browse as usual.<br />Speak up for access.</h2>
-      <p>The tools you use every day can be out of reach for people in Syria. For a student, that can mean missing a course. For a designer, being shut out of a team project. For a freelancer, being unable to get paid.</p>
-      <p>Technology companies restricted access during years of sanctions. The U.S. and EU lifted broad economic sanctions in 2025, but some services still restrict access and some legal limits remain.</p>
-      <p>Click for Syria helps you push for change. When you visit a supported company’s website, you can read the evidence and send a personal request to review restrictions and restore access where permitted. You don’t need to be in Syria to help.</p>
-      <p className="muted"><a href="https://www.clickforsyria.com/#why-access" target="_blank" rel="noreferrer">Read the context and sources</a>.</p>
-      <div className="onboarding-route"><p><strong>Visit a supported site</strong><span>Look for the Click for Syria notice or corner button.</span></p><p><strong>Make a request</strong><span>Review the report, edit an email, and decide whether to send it.</span></p></div>
-      <p className="muted">No CFS account needed. You send every advocacy message yourself.</p>
-      <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how</button><button className="text-button" onClick={() => setStep('survey')}>Skip introduction</button></div>
-    </>}
+    {step === 'why' && <div className="welcome-intro">
+      <div>
+        <h2 ref={heading} tabIndex={-1}>Browse as usual.<br />Speak up for access.</h2>
+        <p>For a student in Syria, a blocked account can mean missing a course. For a freelancer, it can mean losing a client or a paycheck.</p>
+        <p>The U.S. and EU lifted broad economic sanctions in 2025. Some legal limits remain, and some companies still restrict access. <a href="https://www.clickforsyria.com/#why-access" target="_blank" rel="noreferrer">Read the context and sources</a>.</p>
+        <p>When you visit a supported site, Click for Syria helps you ask the company to review its restrictions and restore access where permitted.</p>
+        <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how <Icon name="arrow" /></button><button className="text-button" onClick={() => setStep('survey')}>Skip introduction</button></div>
+        <p className="muted">No account needed. You decide what to send.</p>
+      </div>
+      <img className="welcome-stamp" src={stamp} alt="An illustrated postage stamp of Damascus" />
+    </div>}
     {step === 'how' && <>
       <h2 ref={heading} tabIndex={-1}>Look for us in the corner.</h2>
+      <div className="guide-layout"><div>
       <ol className="onboarding-instructions">
-        <li><strong>Visit a supported company’s website.</strong> A notice may appear; the corner button lets you open CFS when you’re ready.</li>
+        <li><strong>Visit a supported company’s website.</strong> Look for the notice or the Click for Syria button.</li>
         <li><strong>Review the report and edit the draft.</strong> Make the request your own.</li>
         <li><strong>Open Gmail or copy the email.</strong> You choose whether to send it.</li>
       </ol>
+      <p className="muted">Minimize keeps the corner button. Close for this page removes it here. Hide options lets you pause reminders for a day or until you restore them.</p>
+      <p className="onboarding-toolbar"><strong>You can also act from the toolbar.</strong> Pin Click for Syria in Chrome’s Extensions menu to see companies, prepare an email anytime, or change your settings.</p>
+      </div>
       <div className="onboarding-example">
         <div className="onboarding-demo-tabs" aria-label="Website example"><span>Example on figma.com</span><button className="text-button" aria-pressed={!demo} onClick={() => setDemo(false)}>Notice</button><button className="text-button" aria-pressed={demo} onClick={() => setDemo(true)}>Draft</button></div>
         {demo ? <div className="onboarding-demo-content"><label className="field-label" htmlFor="welcome-example-message">Example message</label><textarea id="welcome-example-message" rows={4} value={message} onChange={event => setMessage(event.target.value)} /><p className="muted">In the extension, use Open Gmail draft or Copy email. This example sends nothing.</p></div> : <div className="onboarding-demo-content"><div className="onboarding-notice"><h3>Reported access issue on Figma</h3><p>Ask Figma to review access for eligible users in Syria.</p><button className="primary" onClick={() => setDemo(true)}>Preview an email</button></div><img className="onboarding-corner-logo" src={miniLogo} alt="Look for the Click for Syria corner button" /></div>}
       </div>
-      <p className="muted">Minimize keeps the corner button. Close for this page removes it here. Hide company turns it off for that company.</p>
-      <p className="onboarding-toolbar"><strong>You can also act from the toolbar.</strong> Pin Click for Syria in Chrome’s Extensions menu to see companies, prepare an email anytime, or change your settings.</p>
+      </div>
       <div className="onboarding-actions"><button className="secondary" onClick={() => setStep('why')}>Back</button><button className="primary" onClick={() => setStep('survey')}>Continue</button></div>
     </>}
     {step === 'survey' && <OnboardingSurvey telemetry={telemetry} onContinue={() => setStep('privacy')} onBack={() => setStep('how')} />}
     {step === 'privacy' && <>
       <h2 ref={heading} tabIndex={-1}>Ready to try it on a website?</h2>
+      <div className="guide-layout"><div>
       <p>We’ll open Figma so you can see CFS in context. Look for the notice or corner button. You don’t need to sign in or send an email.</p>
       <div className="onboarding-actions"><button className="secondary" disabled={busy} onClick={() => setStep('survey')}>Back</button><button className="primary" disabled={busy} onClick={() => { void finish(figma); }}>Try it on Figma</button></div>
-      <p className="muted">{consent ? 'Optional usage sharing is selected.' : 'Usage sharing is off.'} You can change this below or in Settings.</p>
+      <p className="muted">{consent ? 'Optional usage sharing is selected.' : 'Usage sharing is off.'} You can change this here or in Settings.</p>
       {error && <p className="onboarding-error" role="alert">{error}</p>}
       <div className="onboarding-links"><button className="text-button" disabled={busy} onClick={() => { void finish(); }}>I’ll try it later</button><button className="text-button" disabled={busy} onClick={() => setStep('websites')}>See supported websites</button></div>
-      <div className="onboarding-sharing">
+      </div><div className="onboarding-sharing">
         <h3>Help improve Click for Syria</h3>
-        <p className="muted">Optional usage sharing helps us understand which action tools work and where people get stuck. Please review what is shared below.</p>
-        <UsageDisclosure id="first-run-usage-disclosure" />
+        <p className="muted">This optional choice shares activity counts and pilot task results with PostHog in the US. Review the details below before deciding.</p>
         <label className="onboarding-consent"><input type="checkbox" aria-describedby="first-run-usage-disclosure" checked={consent} disabled={busy || saved || !telemetry.configured} onChange={event => setConsent(event.target.checked)} /><span>Yes, I agree to share these counts and task results to help improve CFS. (Optional)</span></label>
         <p className="muted" role="status">{consent ? 'Usage sharing is selected. You can turn it off in Settings.' : 'Not selected. Usage sharing will stay off. All features still work.'}</p>
         {!telemetry.configured && <p className="muted">Usage sharing is not configured in this build. You can still use all the action tools.</p>}
-      </div>
+        <UsageDisclosure id="first-run-usage-disclosure" />
+      </div></div>
     </>}
     {step === 'websites' && <>
       <h2 ref={heading} tabIndex={-1}>See where CFS works</h2>

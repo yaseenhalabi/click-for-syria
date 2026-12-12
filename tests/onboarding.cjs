@@ -17,7 +17,11 @@ const path = require('node:path');
     const probe = await context.newPage();
     await probe.goto(base);
     await probe.waitForFunction(async url => (await chrome.tabs.query({})).some(tab => tab.url === url), base + '?welcome=1');
-    const page = context.pages().find(p => p.url() === base + '?welcome=1');
+    // Chrome can report the tab before Playwright observes its first navigation.
+    const welcome = () => context.pages().find(p => p.url() === base + '?welcome=1');
+    const deadline = Date.now() + 5000;
+    while (!welcome() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
+    const page = welcome();
     assert.ok(page, 'A fresh install automatically opens the welcome tab');
     await probe.close();
     await page.waitForURL(base + '?welcome=1');

@@ -1,51 +1,74 @@
-html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; background: #fff; }
-.welcome-page .popup { max-width: 680px; margin: 32px auto; border: 1px solid #d7e5dc; border-radius: 12px; overflow: hidden; }
-.welcome-page .popup-header { background: #fff; padding: 20px 28px; }
-.welcome-page .onboarding { padding: 24px 28px; }
-.onboarding { background: #fff; font-size: 16px; }
-.onboarding h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.5px; margin: 0 0 16px; }
-.onboarding-progress { display: flex; list-style: none; padding: 0; margin: 0 0 26px; gap: 12px; }
-.onboarding-progress li { flex: 1; border-top: 3px solid #d7e5dc; padding-top: 8px; color: #52645a; font-size: 12px; }
-.onboarding-progress li[aria-current] { border-color: #006a4e; color: #192a24; font-weight: 650; }
-.onboarding-route { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; border-block: 1px solid #d7e5dc; padding: 18px 0; margin: 20px 0; }
-.onboarding-route p { margin: 0; }
-.onboarding-route span { display: block; font-size: 14px; color: #52645a; margin-top: 6px; }
+html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; background: white; }
+.welcome-page .popup { max-width: 590px; margin: 22px auto; }
+.welcome-page .popup[data-view="welcome"] { max-width: 1152px; padding: 0 clamp(20px, 5vw, 64px) 48px; margin-top: 0; }
+.welcome-page .popup[data-view="welcome"] .popup-header { padding: 28px 0; }
+.welcome-page .popup[data-view="welcome"] .popup-header h1 { font-size: 23px; }
+.popup .onboarding { background: white; border: 0; font-size: 15px; }
+.welcome-page .popup .onboarding { padding: 0; font-size: 17px; }
+.onboarding h2 { font: 540 29px/1.1 var(--display); letter-spacing: -.04em; margin-bottom: 16px; }
+.welcome-page .onboarding h2 { font-size: clamp(32px, 4vw, 48px); margin-bottom: 24px; }
+.onboarding-progress { display: flex; list-style: none; padding: 0; margin: 0 0 24px; gap: 8px; }
+.onboarding-progress li { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; font-weight: 550; border-top: 3px solid var(--line); padding-top: 6px; color: var(--muted); font-size: 12px; }
+.onboarding-progress li[aria-current], .onboarding-progress .complete { border-color: var(--green); color: var(--green); }
+.onboarding-progress li[aria-current] { font-weight: 750; }
+.onboarding-progress li span { display: none; }
+.welcome-stamp { display: none; }
+.welcome-intro p { color: #38554e; text-wrap: pretty; margin-bottom: 15px; }
+.welcome-intro .muted { color: var(--muted); font-size: 13px; }
 .onboarding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 12px; }
 .onboarding-actions .primary { flex: 1; width: auto; }
-.onboarding-instructions { padding-left: 22px; margin: 0 0 20px; }
-.onboarding-instructions li { padding-left: 4px; margin-bottom: 10px; line-height: 1.5; }
-.onboarding-example { border: 1px solid #d7e5dc; border-radius: 8px; margin: 18px 0; overflow: hidden; }
-.onboarding-demo-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-bottom: 1px solid #d7e5dc; padding: 4px 14px; font-size: 13px; }
-.onboarding-demo-tabs span { margin-right: auto; color: #52645a; }
-.onboarding-demo-tabs button[aria-pressed=true] { color: #006a4e; font-weight: 700; text-decoration-thickness: 2px; }
-.onboarding-demo-content { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.onboarding-demo-content textarea { font-size: 14px; line-height: 1.5; margin: 0; }
-.onboarding-notice { max-width: 324px; align-self: flex-end; border: 1px solid #adc6ba; border-left: 4px solid #006a4e; border-radius: 8px; padding: 14px; }
-.onboarding-notice h3 { margin-top: 0; }
+.onboarding .primary, .onboarding .secondary { border-radius: 28px; font-size: 15px; min-height: 44px; }
+.onboarding-instructions { padding: 0; list-style: none; counter-reset: step; margin: 0 0 22px; }
+.onboarding-instructions li { position: relative; padding-left: 44px; margin-bottom: 18px; counter-increment: step; line-height: 1.55; }
+.onboarding-instructions li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 31px; height: 31px; font-size: 15px; color: var(--green); background: #def1e8; border-radius: 50%; font-weight: 650; }
+.onboarding-instructions strong { display: block; }
+.onboarding-example { background: var(--mint); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.onboarding-demo-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: white; border-bottom: 1px solid var(--line); padding: 6px 14px; font-size: 13px; }
+.onboarding-demo-tabs span { margin-right: auto; color: var(--muted); }
+.onboarding-demo-tabs button { text-decoration: none; padding: 7px 10px; font-size: 13px; border-radius: 9px; }
+.onboarding-demo-tabs button[aria-pressed=true] { background: var(--mint); color: var(--green); font-weight: 700; }
+.onboarding-demo-content { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.onboarding-demo-content textarea { font-size: 15px; line-height: 1.55; margin: 0; min-height: 145px; }
+.onboarding-notice { max-width: 326px; align-self: flex-end; background: white; border-radius: 17px; padding: 20px; box-shadow: 0 7px 24px #093e3514; }
+.onboarding .onboarding-notice h3 { margin-top: 0; font: 560 23px/1.16 var(--display); letter-spacing: -.03em; }
 .onboarding-notice p, .onboarding-notice button { font-size: 14px; }
-.onboarding-corner-logo { align-self: flex-end; width: 48px; height: 48px; object-fit: contain; padding: 7px; border: 1px solid #d7e5dc; border-radius: 50%; }
-.onboarding-toolbar { border-top: 1px solid #d7e5dc; padding-top: 16px; font-size: 14px; }
-.onboarding-sharing { border: 1px solid #adc6ba; border-top: 3px solid #006a4e; border-radius: 8px; padding: 18px; margin-top: 20px; background: #fff; }
-.onboarding-sharing h3 { margin-top: 0; }
-.onboarding-consent { display: flex; align-items: flex-start; gap: 12px; border-top: 1px solid #d7e5dc; padding-top: 16px; margin: 16px 0 12px; font-size: 14px; font-weight: 650; line-height: 1.5; }
+.onboarding-corner-logo { align-self: flex-end; width: 48px; height: 48px; object-fit: contain; padding: 7px; border-radius: 50%; background: white; box-shadow: 0 4px 16px #093e3515; }
+.onboarding-toolbar { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; }
+.onboarding-sharing, .survey-privacy { border-radius: 16px; padding: 20px; background: var(--mint); margin-top: 16px; }
+.onboarding .onboarding-sharing h3 { margin-top: 0; font-size: 20px; }
+.onboarding-consent { display: flex; align-items: flex-start; gap: 12px; border-top: 1px solid #b9d2c7; padding-top: 16px; margin: 16px 0 12px; font-size: 15px; font-weight: 650; line-height: 1.5; }
 .onboarding-consent input { margin: 1px 0 0; }
-.onboarding-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-#welcome-company-search { width: 100%; font: inherit; border: 1px solid #8fa399; border-radius: 6px; padding: 10px; margin: 8px 0; }
-.onboarding-websites { max-height: none; overflow: visible; }
+#first-run-usage-disclosure { border-top: 1px solid #b9d2c7; padding-top: 16px; margin-top: 16px; }
+.onboarding-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.onboarding .onboarding-websites { max-height: none; overflow: visible; }
 .onboarding-error { color: #9c291b; margin-top: 16px; }
-@media (max-width: 480px) {
-  .welcome-page .popup { margin: 0; border: 0; border-radius: 0; }
-  .welcome-page .popup-header, .welcome-page .onboarding { padding: 18px; }
-  .onboarding h2 { font-size: 24px; }
-  .onboarding-route { grid-template-columns: 1fr; gap: 14px; }
-  .onboarding-sharing { padding: 14px; }
-}
-
 .onboarding-survey fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.onboarding-survey .field-label { margin-top: 18px; font-size: 15px; line-height: 1.4; }
-.onboarding-survey select, .onboarding-survey textarea { font-weight: 400; font-size: 15px; }
-.onboarding-survey-receipt { margin-top: 20px; border-top: 1px solid #d7e5dc; padding-top: 16px; }
+.onboarding-survey .field-label { display: block; margin-top: 14px; font-size: 15px; line-height: 1.4; }
+.onboarding-survey select, .onboarding-survey textarea { font-size: 15px; margin-top: 9px; }
+.onboarding-survey-receipt { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
 .onboarding-survey-receipt code { overflow-wrap: anywhere; }
-@media (max-width: 480px) { .onboarding-progress { gap: 8px; } .onboarding-progress li { font-size: 11px; } }
-
 .onboarding-survey .field-label .muted { display: block; font-weight: 400; margin-top: 8px; }
+@media (min-width: 760px) {
+  .welcome-page .onboarding-progress { margin-bottom: clamp(36px, 6vh, 76px); gap: 18px; }
+  .welcome-page .onboarding-progress li { padding-top: 12px; flex-direction: row; align-items: center; gap: 10px; font-size: 14px; }
+  .welcome-page .onboarding-progress li span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mint); font-size: 12px; }
+  .welcome-page .onboarding-progress [aria-current] span { background: var(--green); color: white; }
+  .welcome-page .welcome-intro, .welcome-page .guide-layout, .welcome-page .onboarding-survey fieldset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5%; align-items: start; }
+  .welcome-page .welcome-intro { align-items: center; gap: 2%; }
+  .welcome-page .welcome-intro h2 { font-size: clamp(32px, 4.45vw, 51px); }
+  .welcome-page .welcome-stamp { display: block; width: 100%; }
+  .welcome-page .onboarding-actions { gap: 22px; }
+  .welcome-page .onboarding-actions :is(.primary,.secondary) { flex: none; padding: 13px 26px; font-size: 16px; }
+  .welcome-page .onboarding-sharing, .welcome-page .survey-privacy { padding: 24px; margin: 0; }
+  .welcome-page .onboarding-demo-content { padding: 28px; min-height: 339px; justify-content: center; }
+  .welcome-page .onboarding[data-step="done"], .welcome-page .onboarding[data-step="websites"] { max-width: 700px; margin: 28px auto; }
+  .welcome-page .onboarding-survey fieldset { margin-top: 12px; }
+}
+@media (max-width: 480px) {
+  .welcome-page .popup { margin: 0; }
+  .welcome-page .popup[data-view="welcome"] .popup-header { padding-block: 18px; }
+  .onboarding-progress { gap: 6px; }
+  .onboarding-progress li { font-size: 11px; }
+  .onboarding-sharing, .survey-privacy { padding: 15px; }
+  .onboarding .onboarding-actions .primary { font-size: 14px; padding-inline: 12px; }
+}

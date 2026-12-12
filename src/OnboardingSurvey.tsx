@@ -52,6 +52,7 @@ export default function OnboardingSurvey({ telemetry, onContinue, onBack }: {
     {!complete && !busy && <button className="text-button" onClick={onContinue}>Skip survey</button>}
     {!complete && <form onSubmit={event => { void send(event); }}>
       <fieldset disabled={busy || !telemetry.configured}>
+        <div className="survey-questions">
         {onboardingQuestions.map(question => <label key={question.key} className="field-label" htmlFor={`survey-${question.key}`}>{question.label}
           <select id={`survey-${question.key}`} value={answers[question.key] || ''} onChange={event => setAnswers(previous => { const next = { ...previous }; if (event.target.value) next[question.key] = event.target.value; else delete next[question.key]; if (question.key === 'barrier' && event.target.value !== 'Something else') delete next.barrier_detail; return next; })}>
             <option value="">Skip this question</option>{question.options.map(option => <option key={option}>{option}</option>)}
@@ -61,10 +62,12 @@ export default function OnboardingSurvey({ telemetry, onContinue, onBack }: {
           <textarea id="survey-barrier-detail" rows={3} maxLength={onboardingDetailLimit} aria-describedby="survey-detail-help" value={answers.barrier_detail || ''} onChange={event => setAnswers(previous => { const next = { ...previous }; if (event.target.value.trim()) next.barrier_detail = event.target.value; else delete next.barrier_detail; return next; })} />
           <span className="muted" id="survey-detail-help">A short explanation is enough. Please leave out names, contact details and private information. {(answers.barrier_detail || '').length}/{onboardingDetailLimit}</span>
         </label>}
+        </div><div className="survey-privacy">
         <p className="muted" id="onboarding-survey-disclosure">Your answers help improve Click for Syria. Sending shares your choices, any explanation you write, time, extension version and a random survey reference with PostHog in the US. These answers may reveal an interest in advocacy for Syria. They are separate from usage sharing and are not linked to its installation ID. We ask for no name, email, location or browsing details. Providers receive connection information.</p>
         <p className="muted">Unsent answers stay in this form only. Submitted answers can retry on this device for seven days; received records are kept for up to one year. Use your survey reference to request deletion. <a href={chrome.runtime.getURL('privacy.html')} target="_blank" rel="noreferrer">Privacy and deletion requests</a>.</p>
         <label className="onboarding-consent"><input type="checkbox" aria-describedby="onboarding-survey-disclosure" checked={agreed} onChange={event => setAgreed(event.target.checked)} /><span>I agree to share these survey answers with Click for Syria.</span></label>
         <button className="primary" type="submit" disabled={!agreed || !Object.keys(answers).length}>{busy ? 'Sending…' : result?.status === 'error' || error ? 'Retry survey' : 'Send answers'}</button>
+        </div>
       </fieldset>
     </form>}
     {!telemetry.configured && <p className="muted">The survey is unavailable in this build. You can continue without it.</p>}
