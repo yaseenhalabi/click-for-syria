@@ -19,16 +19,22 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
 }) {
   const [step, setStep] = useState<Step>('why');
   const [consent, setConsent] = useState(telemetry.consent);
-  const [demo, setDemo] = useState(false);
-  const [message, setMessage] = useState('Hello Figma team,\n\nPlease review reported account-access restrictions affecting people in Syria and clarify who can use your service.');
+  const [demo, setDemo] = useState<'notice' | 'draft' | 'minimized'>('notice');
+  const [message, setMessage] = useState('Hello Figma team,\n\nPeople in Syria have reported trouble signing in. Could you check what’s happening, restore access where possible and explain any limits that remain?\n\nThank you.');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [destination, setDestination] = useState('');
+  const example = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => { window.scrollTo(0, 0); heading.current?.focus(); }, [step]);
+
+  useEffect(() => {
+    const target = demo === 'draft' ? 'textarea' : demo === 'minimized' ? '.onboarding-corner-logo' : '.primary';
+    example.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+  }, [demo]);
 
   async function finish(website?: { service: string; serviceUrl: string }) {
     if (busy) return;
@@ -56,29 +62,56 @@ export default function Onboarding({ telemetry, onComplete, onOpenMenu }: {
     </ol>}
     {step === 'why' && <div className="welcome-intro">
       <div>
-        <h2 ref={heading} tabIndex={-1}>Browse as usual.<br />Speak up for access.</h2>
-        <p>For a student in Syria, a blocked account can mean missing a course. For a freelancer, it can mean losing a client or a paycheck.</p>
+        <h2 ref={heading} tabIndex={-1}>What if you couldn’t open the file your team just shared?</h2>
+        <p>People in Syria have reported trouble signing in to Figma. For a designer, that can mean missing a client’s comments or being unable to hand over finished work.</p>
         <p>The U.S. and EU lifted broad economic sanctions in 2025. Some legal limits remain, and some companies still restrict access. <a href="https://www.clickforsyria.com/#why-access" target="_blank" rel="noreferrer">Read the context and sources</a>.</p>
-        <p>When you visit a supported site, Click for Syria helps you ask the company to review its restrictions and restore access where permitted.</p>
+        <p>Next time you visit a site like Figma, look for Click for Syria in the corner. You can ask the company to review the problem and restore access where it can.</p>
         <div className="onboarding-actions"><button className="primary" onClick={() => setStep('how')}>Show me how <Icon name="arrow" /></button><button className="text-button" onClick={() => setStep('survey')}>Skip introduction</button></div>
         <p className="muted">No account needed. You decide what to send.</p>
       </div>
       <img className="welcome-stamp" src={stamp} alt="An illustrated postage stamp of Damascus" />
     </div>}
     {step === 'how' && <>
-      <h2 ref={heading} tabIndex={-1}>Look for us in the corner.</h2>
+      <h2 ref={heading} tabIndex={-1}>Try the corner button.</h2>
       <div className="guide-layout"><div>
       <ol className="onboarding-instructions">
-        <li><strong>Visit a supported company’s website.</strong> Look for the notice or the Click for Syria button.</li>
-        <li><strong>Review the report and edit the draft.</strong> Make the request your own.</li>
-        <li><strong>Open Gmail or copy the email.</strong> You choose whether to send it.</li>
+        <li><strong>Browse as you normally would</strong> On supported sites, you’ll see a notice like this one.</li>
+        <li><strong>Select “Email Figma”</strong> Edit the practice message here. On a real site you can also check the sources.</li>
+        <li><strong>Open Gmail or copy the email</strong> You choose whether to send it.</li>
       </ol>
-      <p className="muted">Minimize keeps the corner button. Close for this page removes it here. Hide options lets you pause reminders for a day or until you restore them.</p>
-      <p className="onboarding-toolbar"><strong>You can also act from the toolbar.</strong> Pin Click for Syria in Chrome’s Extensions menu to see companies, prepare an email anytime, or change your settings.</p>
+      <p className="muted">Try the minus button to tuck the notice away. Click the corner icon to bring it back. You can also hide reminders for a company on its site.</p>
+      <p className="onboarding-toolbar"><strong>Prefer the toolbar?</strong> Pin Click for Syria in Chrome’s Extensions menu to find a company or edit a draft anytime.</p>
       </div>
       <div className="onboarding-example">
-        <div className="onboarding-demo-tabs" aria-label="Website example"><span>Example on figma.com</span><button className="text-button" aria-pressed={!demo} onClick={() => setDemo(false)}>Notice</button><button className="text-button" aria-pressed={demo} onClick={() => setDemo(true)}>Draft</button></div>
-        {demo ? <div className="onboarding-demo-content"><label className="field-label" htmlFor="welcome-example-message">Example message</label><textarea id="welcome-example-message" rows={4} value={message} onChange={event => setMessage(event.target.value)} /><p className="muted">In the extension, use Open Gmail draft or Copy email. This example sends nothing.</p></div> : <div className="onboarding-demo-content"><div className="onboarding-notice"><h3>Reported access issue on Figma</h3><p>Ask Figma to review access for eligible users in Syria.</p><button className="primary" onClick={() => setDemo(true)}>Preview an email</button></div><img className="onboarding-corner-logo" src={miniLogo} alt="Look for the Click for Syria corner button" /></div>}
+        <div className="onboarding-demo-tabs">
+          <svg width="17" height="17" aria-hidden="true"><use href={'services.svg#' + figma.id} /></svg>
+          <span>figma.com</span>Practice only
+        </div>
+        <div className="onboarding-demo-content" ref={example}>
+          {demo !== 'minimized' && <div className="onboarding-notice">
+            <div className="demo-brand">
+              <img src={miniLogo} alt="" width="25" height="25" />Click for Syria
+              <button type="button" aria-label="Minimize example" onClick={() => setDemo('minimized')}><Icon name="minimize" /></button>
+            </div>
+            {demo === 'notice' ? <>
+              <h3>People in Syria report trouble signing up for Figma.</h3>
+              <p>Ask Figma to restore account access for eligible users.</p>
+              <button className="primary" onClick={() => setDemo('draft')}><Icon name="mail" size={16} />Email Figma</button>
+            </> : <>
+              <label className="field-label" htmlFor="welcome-example-message">Example message</label>
+              <textarea id="welcome-example-message" rows={6} value={message} onChange={event => setMessage(event.target.value)} />
+              <p className="muted">This practice draft stays here. Nothing is sent.</p>
+              <button className="text-button" onClick={() => setDemo('notice')}>Back to notice</button>
+            </>}
+          </div>}
+          {demo !== 'draft' && <div className="demo-launcher">
+            {demo === 'minimized' && <span role="status">Click to reopen</span>}
+            <button className="onboarding-corner-logo" aria-label={demo === 'minimized' ? 'Reopen example' : 'Hide example'}
+              onClick={() => setDemo(demo === 'minimized' ? 'notice' : 'minimized')}>
+              <img src={miniLogo} width="34" height="34" alt="" />
+            </button>
+          </div>}
+        </div>
       </div>
       </div>
       <div className="onboarding-actions"><button className="secondary" onClick={() => setStep('why')}>Back</button><button className="primary" onClick={() => setStep('survey')}>Continue</button></div>

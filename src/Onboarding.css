@@ -13,6 +13,7 @@ html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; backgroun
 .onboarding-progress li[aria-current] { font-weight: 750; }
 .onboarding-progress li span { display: none; }
 .welcome-stamp { display: none; }
+.welcome-intro h2 { text-wrap: balance; }
 .welcome-intro p { color: #38554e; text-wrap: pretty; margin-bottom: 15px; }
 .welcome-intro .muted { color: var(--muted); font-size: 13px; }
 .onboarding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 12px; }
@@ -25,14 +26,18 @@ html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; backgroun
 .onboarding-example { background: var(--mint); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .onboarding-demo-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: white; border-bottom: 1px solid var(--line); padding: 6px 14px; font-size: 13px; }
 .onboarding-demo-tabs span { margin-right: auto; color: var(--muted); }
-.onboarding-demo-tabs button { text-decoration: none; padding: 7px 10px; font-size: 13px; border-radius: 9px; }
-.onboarding-demo-tabs button[aria-pressed=true] { background: var(--mint); color: var(--green); font-weight: 700; }
-.onboarding-demo-content { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.onboarding-demo-content { min-height: 365px; justify-content: flex-end; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .onboarding-demo-content textarea { font-size: 15px; line-height: 1.55; margin: 0; min-height: 145px; }
 .onboarding-notice { max-width: 326px; align-self: flex-end; background: white; border-radius: 17px; padding: 20px; box-shadow: 0 7px 24px #093e3514; }
 .onboarding .onboarding-notice h3 { margin-top: 0; font: 560 23px/1.16 var(--display); letter-spacing: -.03em; }
 .onboarding-notice p, .onboarding-notice button { font-size: 14px; }
-.onboarding-corner-logo { align-self: flex-end; width: 48px; height: 48px; object-fit: contain; padding: 7px; border-radius: 50%; background: white; box-shadow: 0 4px 16px #093e3515; }
+.demo-brand, .demo-launcher { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 650; }
+.demo-brand { margin-bottom: 14px; }
+.demo-brand button { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: var(--mint); border-radius: 50%; cursor: pointer; color: var(--green); }
+.demo-launcher { align-self: flex-end; gap: 14px; }
+.onboarding-notice .primary { width: auto; }
+.onboarding-notice .muted { margin: 8px 0 0; font-size: 13px; }
+.onboarding-corner-logo { cursor: pointer; border: 0; width: 48px; height: 48px; object-fit: contain; padding: 7px; border-radius: 50%; background: white; box-shadow: 0 4px 16px #093e3515; }
 .onboarding-toolbar { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; }
 .onboarding-sharing, .survey-privacy { border-radius: 16px; padding: 20px; background: var(--mint); margin-top: 16px; }
 .onboarding .onboarding-sharing h3 { margin-top: 0; font-size: 20px; }
@@ -60,7 +65,7 @@ html.welcome-page, html.welcome-page body { width: 100%; min-width: 0; backgroun
   .welcome-page .onboarding-actions { gap: 22px; }
   .welcome-page .onboarding-actions :is(.primary,.secondary) { flex: none; padding: 13px 26px; font-size: 16px; }
   .welcome-page .onboarding-sharing, .welcome-page .survey-privacy { padding: 24px; margin: 0; }
-  .welcome-page .onboarding-demo-content { padding: 28px; min-height: 339px; justify-content: center; }
+  .welcome-page .onboarding-demo-content { padding: 28px; min-height: 388px; justify-content: flex-end; }
   .welcome-page .onboarding[data-step="done"], .welcome-page .onboarding[data-step="websites"] { max-width: 700px; margin: 28px auto; }
   .welcome-page .onboarding-survey fieldset { margin-top: 12px; }
 }

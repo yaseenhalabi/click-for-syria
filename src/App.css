@@ -49,7 +49,21 @@ button:disabled { opacity: .55; cursor: default; }
 .notice-frequency label { display: block; margin: 10px 0; font-size: 14px; }
 .notice-frequency select { width: 100%; margin: 4px 0 0; padding: 8px; }
 .notice-frequency p { font-size: 13px; margin-bottom: 0; }
-.company-search { position: relative; margin: 14px 0 5px; }
+.directory-title, .directory-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.directory-title { margin-bottom: 14px; }
+.directory-title h2 { margin: 0; }
+.directory-title span, .directory-footer { font-size: 12px; color: var(--muted); }
+.directory-title span { font-variant-numeric: tabular-nums; }
+.directory-footer { padding-top: 8px; border-top: 1px solid var(--line); }
+.directory-footer span { max-width: 26ch; text-wrap: balance; }
+.directory-footer .pilot-link { font-size: 12px; flex: none; }
+.popup[data-view="home"] .popup-section { border: 0; padding-bottom: 10px; }
+.popup[data-view="home"] .company-list { max-height: 301px; }
+.popup[data-view="home"] .current-service ~ .company-list { max-height: 215px; }
+.company-list .edited-draft { display: flex; align-items: center; gap: 5px; color: var(--green); font-weight: 650; }
+.back-home svg { transform: rotate(180deg); }
+.no-company { margin: 1rem 0; font-size: 14px; }
+.company-search { position: relative; margin: 0 0 5px; }
 .company-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 #company-search { padding: 10px 12px 10px 40px; margin: 0; background: #f5f9f7; border-color: #c4d6cd; }
 .company-list { list-style: none; padding: 0; margin: 0 -4px; max-height: 215px; overflow-y: auto; overscroll-behavior: contain; }
@@ -62,7 +76,6 @@ button:disabled { opacity: .55; cursor: default; }
 .company-list .partial { color: #7b570c; }
 .current-service { justify-content: space-between; border: 1px solid #b8d2c1; border-radius: 10px; padding: 10px; margin-bottom: 12px; background: var(--mint); }
 .current-service span { font-size: 12px; font-weight: 500; }
-.pilot-link { font-size: 13px; margin-top: 6px; }
 .draft-envelope { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 12px 0; font-size: 14px; background: var(--mint); padding: 12px; border-radius: 10px; }
 .draft-envelope dt { color: var(--muted); }
 .draft-envelope dd { margin: 0; overflow-wrap: anywhere; }

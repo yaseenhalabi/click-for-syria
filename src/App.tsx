@@ -36,6 +36,7 @@ function App() {
   const [query, setQuery] = useState('');
   const [currentId, setCurrentId] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const returnToCompany = useRef('');
   const pageHeading = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,14 @@ function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    pageHeading.current?.querySelector<HTMLElement>('h2')?.focus();
+    const row = screen === 'home' && returnToCompany.current
+      ? document.getElementById('company-' + returnToCompany.current)
+      : null;
+    if (row) {
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'nearest' });
+      returnToCompany.current = '';
+    } else pageHeading.current?.querySelector<HTMLElement>('h2')?.focus();
   }, [screen, telemetry?.firstRunComplete]);
 
   function navigate(next: Screen) {
@@ -79,6 +87,7 @@ function App() {
   }
 
   function showDraft(id: string) {
+    returnToCompany.current = id;
     setSelectedId(id);
     navigate('draft');
     void trackLocalEvent(id, 'campaign_opened').then(() => trackLocalEvent(id, 'email_previewed')).catch(() => undefined);
@@ -134,17 +143,58 @@ function App() {
         }} onOpenMenu={() => { setWelcomeRequested(false); navigate('home'); }} />}
         {ready && screen === 'pilot' && <PilotTaskFlow telemetry={telemetry} signature={preferences!.name} onStatus={setTelemetry} onFeedback={() => navigate('feedback')} />}
         {ready && screen === 'home' && <section className="popup-section">
-          <h2 tabIndex={-1}>Choose a company to email</h2>
-          <p className="muted">Review the access report and make the email your own.</p>
+          <div className="directory-title">
+            <h2 tabIndex={-1}>Write to a company</h2>
+            <span role="status">{query.trim() ? (matches.length === 1 ? '1 match' : matches.length + ' matches') : serviceList.length + ' services'}</span>
+          </div>
           {current && !query.trim() && <button className="current-service" onClick={() => showDraft(current.id)}><span>On this site</span>Email {current.service}</button>}
           <label className="sr-only" htmlFor="company-search">Find a company</label>
-          <div className="company-search"><Icon name="search" /><input type="search" id="company-search" value={query} placeholder="Search companies" onChange={event => setQuery(event.target.value)} /></div>
-          <ul className="company-list">{matches.map(item => <li key={item.id}><button onClick={() => showDraft(item.id)}><span className="company-name"><svg aria-hidden="true" width="22" height="22"><use href={`services.svg#${item.id}`} /></svg>{item.service}</span><small className={'availability ' + item.status}>{statusLabels[item.status]}</small><Icon name="next" size={15} /></button></li>)}</ul>
-          {!matches.length && <p role="status">No companies match “{query}”. <button className="text-button" onClick={() => setQuery('')}>Clear search</button></p>}
-          <button className="text-button pilot-link" onClick={() => navigate('pilot')}>Optional pilot task</button>
+          <div className="company-search">
+            <Icon name="search" />
+            <input type="search" id="company-search" value={query} placeholder="Search companies"
+              onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing || !matches.length) return;
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  document.getElementById('company-' + matches[0].id)?.focus();
+                }
+                if (event.key === 'Enter' && matches.length === 1) showDraft(matches[0].id);
+              }} />
+          </div>
+          <ul className="company-list" aria-label="Company access reports"
+            onKeyDown={event => {
+              if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+              event.preventDefault();
+              const item = (event.target as HTMLElement).closest('li');
+              const next = event.key === 'ArrowUp' ? item?.previousElementSibling : item?.nextElementSibling;
+              if (next) next.querySelector('button')?.focus();
+              else if (event.key === 'ArrowUp') document.getElementById('company-search')?.focus();
+            }}>
+            {matches.map(item => {
+              const edited = drafts[item.id] !== undefined && drafts[item.id] !== item.emailBody;
+              return <li key={item.id}>
+                <button id={'company-' + item.id} onClick={() => showDraft(item.id)}>
+                  <span className="company-name"><svg aria-hidden="true" width="22" height="22"><use href={'services.svg#' + item.id} /></svg>{item.service}</span>
+                  {edited ? <small className="edited-draft"><Icon name="mail" size={14} />Edited draft</small>
+                    : <small className={'availability ' + item.status}>{statusLabels[item.status]}</small>}
+                  <Icon name="next" size={15} />
+                </button>
+              </li>;
+            })}
+          </ul>
+          {!matches.length && <p className="no-company">Try another name or <button className="text-button" onClick={() => {
+            setQuery('');
+            document.getElementById('company-search')?.focus();
+          }}>clear the search</button>.</p>}
+          <div className="directory-footer">
+            <span>{Object.keys(drafts).some(id => drafts[id] !== campaigns.find(item => item.id === id)?.emailBody)
+              ? 'Edits last until you close this menu.' : 'Choose a service to see its draft.'}</span>
+            <button className="text-button pilot-link" onClick={() => navigate('pilot')}>Optional pilot task</button>
+          </div>
         </section>}
         {ready && screen === 'draft' && <>
-          <button className="back-home" onClick={() => navigate('home')}>← All companies</button>
+          <button className="back-home" onClick={() => navigate('home')}><Icon name="next" size={16} />{query.trim() ? 'Search results' : 'All companies'}</button>
           <PopupDraft key={selected.id} campaign={selected} signature={preferences!.name} body={drafts[selected.id] ?? selected.emailBody ?? ''} onEdit={value => setDrafts(previous => ({ ...previous, [selected.id]: value }))} />
         </>}
         {ready && screen === 'feedback' && <section className="popup-section"><FeedbackForm source="popup" onClose={() => navigate('home')} /></section>}
